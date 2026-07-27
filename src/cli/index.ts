@@ -10,6 +10,7 @@ import { registerWebAssets } from '../server/web-assets.js';
 import { diagnoseEnvironment, getStartupMode } from './doctor.js';
 import { LearningEvents } from '../server/learning-events.js';
 import { RepositoryWatcher } from '../git/repository-watcher.js';
+import { courseIds } from '../course-content/catalog.js';
 
 const defaultRepository = 'D:\\AAWorkSpeace\\liteplay\\GitHubPracticeOperation';
 const program = new Command().name('github-learning-lab').description('在真实仓库中学习 Git 与 GitHub');
@@ -29,7 +30,7 @@ program.command('start').option('-r, --repository <path>', '练习仓库路径',
     mkdirSync(join(dataDirectory, 'logs'), { recursive: true });
     mkdirSync(join(dataDirectory, 'snapshots'), { recursive: true });
     const store = new ProgressStore(join(dataDirectory, 'learning.db'));
-    store.initializeCourses(['D01', 'B01', 'B02', 'B03', 'B04', 'BC01']);
+    store.initializeCourses(courseIds);
     const events = new LearningEvents();
     const watcher = new RepositoryWatcher(repository, (event) => events.publish(event));
     if (report.repository.state === 'git') await watcher.start();

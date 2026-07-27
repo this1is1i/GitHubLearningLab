@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 
-export type FileState = 'unchanged' | 'modified' | 'added' | 'deleted' | 'untracked';
+export type FileState = 'unchanged' | 'modified' | 'added' | 'deleted' | 'untracked' | 'unmerged';
 
 export interface RepositoryFileState {
   path: string;
@@ -51,6 +51,10 @@ export function readRepositorySnapshot(repositoryPath: string): RepositorySnapsh
     const path = entry.slice(3);
     if (x === '?' && y === '?') {
       files.push({ path, index: 'untracked', worktree: 'untracked' });
+      continue;
+    }
+    if (new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']).has(`${x}${y}`)) {
+      files.push({ path, index: 'unmerged', worktree: 'unmerged' });
       continue;
     }
     files.push({ path, index: mapState(x), worktree: mapState(y) });

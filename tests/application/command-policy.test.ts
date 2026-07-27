@@ -17,4 +17,26 @@ describe('course command policy', () => {
     expect(() => parseCourseCommand(command, ['status', 'diff', 'add', 'commit']))
       .toThrow();
   });
+
+  it.each([
+    'git branch',
+    'git branch -vv',
+    'git branch feature/profile-card',
+    'git switch feature/profile-card',
+    'git switch -c feature/profile-card',
+    'git switch --no-track -c issue/3-fork-sync upstream/main'
+  ])('allows the non-destructive branch lesson form: %s', (command) => {
+    expect(parseCourseCommand(command, ['status', 'branch', 'switch'])[0]).toBe('git');
+  });
+
+  it.each([
+    'git branch -D main',
+    'git branch --delete main',
+    'git branch -f feature/profile-card HEAD~1',
+    'git switch -C feature/profile-card',
+    'git switch --discard-changes main',
+    'git switch --detach HEAD'
+  ])('rejects destructive branch lesson form: %s', (command) => {
+    expect(() => parseCourseCommand(command, ['status', 'branch', 'switch'])).toThrow('not allowed');
+  });
 });

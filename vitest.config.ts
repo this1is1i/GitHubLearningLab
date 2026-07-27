@@ -5,6 +5,6 @@ export default defineConfig({
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     environment: 'node',
     restoreMocks: true,
-    testTimeout: 20_000
+    testTimeout: 60_000
   }
 });

@@ -13,22 +13,22 @@
 
 然后以 `src/course-content/catalog.ts` 和 `src/cli/index.ts` 中实际登记的课程为准核对代码。README 中的“已完成”表示课程已经接入目录、进度、场景/验收、服务端、学习页、复习页和测试，不代表当前使用者已经学完该课程。
 
-**当前开发断点：本地提交阶段已完成，下一门课程是 BR01“创建分支”。不要重新制作 D01–BC01。**
+**当前开发断点：GitHub 协作阶段 GH01–GH05、GHC01 已完成；下一门课程是 H01“定位历史变化”。不要重新制作 D01–GHC01。**
 
 ## 课程实现状态总览
 
 | 阶段 | 节点 | 状态 | 下一步 |
 | --- | ---: | --- | --- |
 | 入门与本地提交 | D01、B01–B04、BC01 | 已完成 | 作为后续课程的行为基线，维护回归测试 |
-| 分支基础 | BR01–BR04、BRC01 | 未实现 | 从 BR01 开始 |
-| 远端协作 | R01–R04、RC01 | 未实现 | 完成 BRC01 后开始 |
-| 恢复与排错 | REC01–REC05、RECC01 | 未实现 | 完成 RC01 后开始 |
-| GitHub 协作 | GH01–GH05、GHC01 | 未实现 | 开始前确认真实 GitHub / 本地模拟方案 |
+| 分支基础 | BR01–BR04、BRC01 | 已完成 | 作为远端课程的分支行为基线，维护回归测试 |
+| 远端协作 | R01–R04、RC01 | 已完成 | 作为恢复课程的远端行为基线，维护回归测试 |
+| 恢复与排错 | REC01–REC05、RECC01 | 已完成 | 四类恢复事故以独立分支隔离；真实验证 restore、amend、revert 与 soft reset |
+| GitHub 协作 | GH01–GH05、GHC01 | 已完成 | 平台行为用精确本地元数据模拟；Git 提交、push 与 merge 对象均真实执行 |
 | 历史整理 | H01–H03、HC01 | 未实现 | 完成 GHC01 后开始 |
 | 高级操作 | A01–A03、AC01 | 未实现 | 完成 HC01 后开始 |
 | 综合项目 | P01 | 未实现 | 最终综合验收 |
 
-## 已完成课程：入门与本地提交
+## 已完成课程：入门、本地提交、分支、远端与恢复基础
 
 以下节点已经存在于课程目录、初始化顺序、前后端流程和复习内容中。
 
@@ -40,8 +40,30 @@
 | B03 检查修改 | 实操课 | 区分 `git diff` 与 `git diff --staged`，判断下一次提交会包含什么 | `working.md` 只在工作区修改、`staged.md` 只在暂存区修改、没有额外文件，答案至少 80% |
 | B04 干净提交 | 实操课 | 把文档与功能修改拆成职责单一的提交，并用 `git log` 复核 | 相对检查点恰好两个提交：先 `docs: improve learning guide` 只含 `guide.md`，再 `feat: add greeting` 只含 `app.txt`、`app.test.txt`；内容精确且工作区干净 |
 | BC01 本地提交挑战 | 阶段挑战 | 独立检查、暂存、拆分提交并保留干扰文件 | 恰好两个提交：`feat: complete profile formatter` 和 `docs: document profile formatter`；文件分组与内容精确；`scratch.log` 保持未跟踪 |
+| BR01 创建分支 | 实操课 | 理解分支是提交引用；用 `git switch -c` 或 `git branch` 加 `git switch` 创建并切换任务分支 | 当前分支为 `feature/profile-card`；它与 `main` 都指向课程检查点；提交历史和工作区不变；没有额外分支 |
+| BR02 在分支上工作 | 实操课 | 在任务分支提交实现与测试，并观察其他分支不会自动移动 | `feature/profile-card` 相对检查点恰好新增 `feat: add profile card`；只包含 `profile-card.txt`、`profile-card.test.txt`；原始 blob 精确；`main` 不移动且工作区干净 |
+| BR03 合并分支 | 实操课 | 理解共同祖先，并用 fast-forward 将任务提交纳入主线 | `main` 与 `feature/profile-card` 指向同一个既有任务提交；不新增合并提交；工作区干净 |
+| BR04 解决合并冲突 | 实操课 | 读取冲突标记，组合双方意图并完成真实合并 | `release-note.md` 内容精确且无冲突标记；提交标题为 `merge: reconcile release note`；两个父提交、文件集合与顺序精确 |
+| BRC01 分支阶段挑战 | 阶段挑战 | 独立创建分支、组织两次提交、解决冲突并快进主线 | 四个提交的拓扑、父节点、文件集与内容精确；`main` 与 `feature/project-summary` 同指最终提交；工作区干净 |
+| R01 认识远端与跟踪分支 | 实操课 | 区分远端地址、远端跟踪引用、本地分支与 upstream | `origin` 指向课程独有的本地 bare 仓库；`main`、`origin/main`、远端 `main` 同指检查点；upstream 精确 |
+| R02 获取远端变化 | 实操课 | 用 fetch 获取远端事实，再比较本地与远端跟踪历史 | `origin/main` 前移到精确远端文档提交；本地 `main` 与工作区不变；远端提交的父节点、标题、文件和 blob 精确 |
+| R03 整合远端更新 | 实操课 | 理解 pull 是获取加整合，并用 `--ff-only` 拒绝意外分叉 | `main` 快进到精确远端提交；`main`、`origin/main` 与 bare `main` 同指；不产生额外提交且工作区干净 |
+| R04 发布本地提交 | 实操课 | 创建精确本地提交，设置 upstream 并安全发布到远端 | 唯一新增提交为 `docs: publish collaboration note` 且只包含 `collaboration-note.md`；三条 `main` 引用同指且工作区干净 |
+| RC01 远端协作挑战 | 阶段挑战 | 独立完成获取、比较、快进、本地提交与发布 | 队友文档提交和本地功能提交形成精确父子关系；本地提交只包含 `release.txt`、`release.test.txt`；三条 `main` 引用同指最终提交 |
+| REC01 放弃工作区修改 | 实操课 | 用路径级 `restore` 只放弃确认过的工作区修改 | `draft.md` 恢复为 index/HEAD 内容；`keep.md` 的独立修改精确保留；HEAD 与 index 不移动 |
+| REC02 取消暂存 | 实操课 | 用 `restore --staged` 取消暂存但保留工作区内容 | `stage-note.md` 与 `keep-local.md` 都只剩工作区修改；内容精确；HEAD 不移动 |
+| REC03 修正最近提交 | 实操课 | 用 `commit --amend` 补入遗漏文件并修正最近提交标题 | 检查点后仍恰好一个提交；新标题、文件集合和 blob 精确；旧提交 ID 被替换且工作区干净 |
+| REC04 撤回本地提交 | 实操课 | 用 `reset --soft` 撤回尚未共享的提交并保留工作 | main 回到父提交；两份精确修改完整保留在暂存区；工作区没有额外差异 |
+| REC05 安全撤销共享提交 | 实操课 | 用真实 `revert` 新增反向提交；以本地 shared ref 安全模拟已共享公共分支 | 原提交与 shared ref 保留；新增精确 Revert 子提交；文件恢复安全内容且工作区干净 |
+| RECC01 恢复排错挑战 | 挑战 | 四个事故分别置于独立分支，避免恢复命令争用同一 HEAD | `main` 不移动；四条分支分别满足 restore、amend、revert、soft reset 的精确结果 |
+| GH01 仓库与 README | 实操课 | 用本地平台元数据模拟 private 仓库，用真实 bare Git 仓库和 `clone` 教授对象、origin、upstream 与默认分支 | clone 位于 main；HEAD、origin/main、远端 main 同指精确 README 根提交；工作区干净 |
+| GH02 Fork 与 upstream | 实操课 | 用独立 fork/upstream bare 仓库模拟平台 fork；真实执行 clone、remote add 与 fetch，区分发布目标和同步来源 | origin 精确指向 fork，upstream 精确指向原仓库；upstream/main 前移一个贡献指南提交；main、origin/main 与 fork main 保持基线且工作区干净 |
+| GH03 Issue 驱动开发 | 实操课 | 用不可变本地元数据模拟 open Issue；真实创建无跟踪任务分支、暂存并提交，以 #3 建立可追踪关联 | Issue #3 元数据与验收条件精确且保持 open；任务提交直接基于 upstream/main，只含 fork-sync.md；main、origin/main 与 fork main 不移动 |
+| GH04 创建 Pull Request | 实操课 | 真实 push 任务分支到 fork；验收时用本地平台模拟提交精确 PR 表单 | fork 与 origin 任务分支同指精确提交；open PR #4 的 base/head、标题、Summary、Validation、Closes #3 和 head commit 精确；base 与 Issue 状态不变 |
+| GH05 Review、修改与合并 | 实操课 | 读取 changes_requested，在同一 head 追加并发布修复；精确模拟回应与 resolve，真实创建双父 merge commit | 修复提交、fork/origin head、review 与 response 精确；upstream main 指向以原 base 和更新 head 为父节点的 merge；PR #4 merged、Issue #3 closed |
+| GHC01 GitHub 协作挑战 | 挑战 | 独立完成 Issue #8、分支、两次提交、两次 push、PR #9、Review 修正与合并 | 初始与修复提交形成精确线性 head；目标竞争和 CAS 后中断可安全恢复；最终 merge 对象、PR merged 与 Issue closed 全部精确 |
 
-这六门课还具备以下共同行为：
+这些已完成课程还具备以下共同行为：
 
 - 首次 10 题诊断覆盖 D01–B04，每门两题且必须两题全对；只跳过从 D01 开始连续掌握的前缀，BC01 不会被诊断跳过。
 - 学习答题提交后显示每题正确答案。
@@ -92,21 +114,21 @@ npm run build
 - `web/`：React 课程界面
 - `tests/`：领域、Git 场景、服务端和前端测试
 
-## 未完成课程路线
+## 后续课程路线
 
 下面是后续制作基线。节点顺序和 ID 固定；具体教学文件名、提交标题、题目与场景内容在开始每门课时写入课程契约。若实现中发现教学目标存在多种合理方案，应按 `agent.md` 先向用户确认，不要擅自改变阶段范围。
 
-### 阶段 2：分支基础（下一阶段）
+### 阶段 2：分支基础（已完成）
 
 | 节点 | 类型 | 教学目标 | 核心命令 | 计划验收方向 |
 | --- | --- | --- | --- | --- |
-| **BR01 创建分支** | 实操课 | 理解分支是指向提交的可移动引用；从当前提交创建并切换到任务分支 | `git branch`、`git switch -c` | 分支名精确、当前分支正确、创建前后基点一致、无额外修改 |
-| BR02 在分支上工作 | 实操课 | 在任务分支提交修改，并理解其他分支不会自动获得该提交 | `git switch`、`git status`、`git add`、`git commit`、`git log` | 提交只出现在目标分支；主分支引用未移动；提交内容与标题精确 |
-| BR03 合并分支 | 实操课 | 理解共同祖先和 fast-forward/普通合并，把已完成工作合入主分支 | `git merge`、`git log --graph --oneline` | 主分支包含目标提交；祖先关系正确；工作区干净；不产生多余提交 |
-| BR04 解决合并冲突 | 实操课 | 识别冲突标记，人工选择正确内容并完成合并 | `git merge`、`git status`、`git add`、`git commit` | 存在预期合并关系；冲突标记全部消失；最终 blob、父提交和文件集合精确 |
-| BRC01 分支阶段挑战 | 挑战 | 独立创建任务分支、完成两个清晰提交、处理一次冲突并合回主分支 | 仅复用 BR01–BR04 命令 | 分支拓扑、提交顺序、合并父节点、文件内容和干净状态全部匹配 |
+| BR01 创建分支（已完成） | 实操课 | 理解分支是指向提交的可移动引用；从当前提交创建并切换到任务分支 | `git branch`、`git switch -c` | 分支名精确、当前分支正确、创建前后基点一致、无额外修改 |
+| BR02 在分支上工作（已完成） | 实操课 | 在任务分支提交修改，并理解其他分支不会自动获得该提交 | `git switch`、`git status`、`git add`、`git commit`、`git log` | 提交只出现在目标分支；主分支引用未移动；提交内容与标题精确 |
+| BR03 合并分支（已完成） | 实操课 | 理解共同祖先和 fast-forward/普通合并，把已完成工作合入主分支 | `git merge`、`git log --graph --oneline` | 主分支包含目标提交；祖先关系正确；工作区干净；不产生多余提交 |
+| BR04 解决合并冲突（已完成） | 实操课 | 识别冲突标记，人工选择正确内容并完成合并 | `git merge`、`git status`、`git add`、`git commit` | 存在预期合并关系；冲突标记全部消失；最终 blob、父提交和文件集合精确 |
+| BRC01 分支阶段挑战（已完成） | 挑战 | 独立创建任务分支、完成两个清晰提交、处理一次冲突并合回主分支 | 仅复用 BR01–BR04 命令 | 分支拓扑、提交顺序、合并父节点、文件内容和干净状态全部匹配 |
 
-BR01 是当前唯一应开始制作的新课。完成它后更新本表状态，再进入 BR02。
+分支阶段已完成。后续从 R01 开始，不再修改本阶段契约，除非回归测试发现缺陷。
 
 ### 阶段 3：远端协作
 
@@ -114,40 +136,40 @@ BR01 是当前唯一应开始制作的新课。完成它后更新本表状态，
 
 | 节点 | 类型 | 教学目标 | 核心命令 | 计划验收方向 |
 | --- | --- | --- | --- | --- |
-| R01 认识远端与跟踪分支 | 实操课 | 区分远端地址、远端跟踪分支和本地分支 | `git remote -v`、`git branch -vv` | 远端名称/URL、跟踪关系和当前分支精确 |
-| R02 获取远端变化 | 实操课 | 使用 fetch 安全下载对象，先比较再决定是否整合 | `git fetch`、`git log`、`git diff` | 远端跟踪引用前移，本地分支不移动，工作区不变化 |
-| R03 整合远端更新 | 实操课 | 理解 pull 是获取加整合，并优先练习可预测的 fast-forward | `git pull --ff-only` | 本地分支与指定远端跟踪分支一致，无额外合并提交 |
-| R04 发布本地提交 | 实操课 | 设置 upstream、推送提交，并理解非 fast-forward 拒绝 | `git push -u`、`git fetch`、`git pull --ff-only` | bare 远端引用包含目标提交；upstream 正确；干扰分支未被修改 |
-| RC01 远端协作挑战 | 挑战 | 在两个本地克隆之间完成获取、比较、整合和发布 | 仅复用 R01–R04 命令 | 两端引用关系、提交拓扑、远端内容和干净状态精确 |
+| R01 认识远端与跟踪分支（已完成） | 实操课 | 区分远端地址、远端跟踪分支和本地分支 | `git remote -v`、`git branch -vv` | 远端名称/URL、跟踪关系和当前分支精确 |
+| R02 获取远端变化（已完成） | 实操课 | 使用 fetch 安全下载对象，先比较再决定是否整合 | `git fetch`、`git log`、`git diff` | 远端跟踪引用前移，本地分支不移动，工作区不变化 |
+| R03 整合远端更新（已完成） | 实操课 | 理解 pull 是获取加整合，并优先练习可预测的 fast-forward | `git pull --ff-only` | 本地分支与指定远端跟踪分支一致，无额外合并提交 |
+| R04 发布本地提交（已完成） | 实操课 | 设置 upstream、推送提交，并理解非 fast-forward 拒绝 | `git push -u`、`git fetch`、`git pull --ff-only` | bare 远端引用包含目标提交；upstream 正确；干扰分支未被修改 |
+| RC01 远端协作挑战（已完成） | 挑战 | 在两个本地克隆之间完成获取、比较、整合和发布 | 仅复用 R01–R04 命令 | 两端引用关系、提交拓扑、远端内容和干净状态精确 |
 
 ### 阶段 4：恢复与排错
 
 | 节点 | 类型 | 教学目标 | 核心命令 | 计划验收方向 |
 | --- | --- | --- | --- | --- |
-| REC01 放弃工作区修改 | 实操课 | 仅恢复尚未暂存的指定文件，避免误伤其他工作 | `git restore <path>` | 目标文件恢复为 index 内容；干扰文件和其他修改保留 |
-| REC02 取消暂存 | 实操课 | 把修改从暂存区移回工作区而不丢失内容 | `git restore --staged <path>` | index 回到 HEAD，工作区仍保留精确修改 |
-| REC03 修正最近提交 | 实操课 | 修正最近一次提交的标题或遗漏文件，并理解提交 ID 会改变 | `git commit --amend` | 提交数不增加；新 blob/标题精确；旧提交不再是 HEAD |
-| REC04 撤回本地提交 | 实操课 | 撤回尚未共享的提交并保留修改，理解 soft reset 的边界 | `git reset --soft HEAD^` | 分支回到父提交；修改完整保留在暂存区；无文件丢失 |
-| REC05 安全撤销共享提交 | 实操课 | 用新提交反向撤销已共享历史，不改写公共分支 | `git revert` | 原提交仍在历史中；新增 revert 提交；最终内容精确 |
-| RECC01 恢复排错挑战 | 挑战 | 根据不同事故选择 restore、amend、reset 或 revert | 仅复用 REC01–REC05 命令 | 每种问题使用符合共享边界的策略，历史和内容均精确 |
+| REC01 放弃工作区修改（已完成） | 实操课 | 仅恢复尚未暂存的指定文件，避免误伤其他工作 | `git restore <path>` | 目标文件恢复为 index 内容；干扰文件和其他修改保留 |
+| REC02 取消暂存（已完成） | 实操课 | 把修改从暂存区移回工作区而不丢失内容 | `git restore --staged <path>` | index 回到 HEAD，工作区仍保留精确修改 |
+| REC03 修正最近提交（已完成） | 实操课 | 修正最近一次提交的标题或遗漏文件，并理解提交 ID 会改变 | `git commit --amend` | 提交数不增加；新 blob/标题精确；旧提交不再是 HEAD |
+| REC04 撤回本地提交（已完成） | 实操课 | 撤回尚未共享的提交并保留修改，理解 soft reset 的边界 | `git reset --soft HEAD^` | 分支回到父提交；修改完整保留在暂存区；无文件丢失 |
+| REC05 安全撤销共享提交（已完成） | 实操课 | 用新提交反向撤销已共享历史，不改写公共分支 | `git revert` | 原提交仍在历史中；新增 revert 提交；最终内容精确 |
+| RECC01 恢复排错挑战（已完成） | 挑战 | 根据不同事故选择 restore、amend、reset 或 revert | 仅复用 REC01–REC05 命令 | 每种问题使用符合共享边界的策略，历史和内容均精确 |
 
 ### 阶段 5：GitHub 协作
 
-**进入 GH01 前必须询问用户并确定环境方案：**
+**GitHub 阶段采用已确认的本地模拟方案：**
 
 - 方案 A：真实 GitHub 测试仓库。体验完整，但需要登录、网络、仓库创建/删除边界和 API/CLI 授权。
 - 方案 B：本地模拟 GitHub 工作流。可离线测试且更安全，但无法真实验收 Issue、Pull Request 和 Review。
 
-在方案确定前不要实现 GH01 的外部写操作。
+课程不执行真实 GitHub 外部写操作；难以本地复现的平台行为用精确元数据模拟，并明确说明动作会产生的真实结果。
 
 | 节点 | 类型 | 教学目标 | 计划任务与验收方向 |
 | --- | --- | --- | --- |
-| GH01 创建与克隆仓库 | 实操课 | 理解 GitHub 仓库、可见性、README 和 clone；验收本地 origin 与远端默认分支 |
-| GH02 Fork 与 upstream | 实操课 | 区分 origin/upstream，获取上游变化；验收两个远端及跟踪关系 |
-| GH03 Issue 驱动开发 | 实操课 | 从明确 Issue 创建分支和提交；验收 Issue、分支命名和提交关联 |
-| GH04 创建 Pull Request | 实操课 | 写清标题、描述、变更范围和验证方式；验收 base/head、提交集合和 PR 元数据 |
-| GH05 Review、修改与合并 | 实操课 | 阅读 review、追加修复、回应并合并；验收 review 状态、更新提交和合并结果 |
-| GHC01 GitHub 协作挑战 | 挑战 | 从 Issue 到 PR、Review、修正和合并完成一次完整协作闭环 |
+| GH01 创建与克隆仓库（已完成） | 实操课 | 理解 GitHub 仓库、可见性、README 和 clone；验收本地 origin 与远端默认分支 |
+| GH02 Fork 与 upstream（已完成） | 实操课 | 区分 origin/upstream，获取上游变化；验收两个远端及跟踪关系 |
+| GH03 Issue 驱动开发（已完成） | 实操课 | 从明确 Issue 创建分支和提交；验收 Issue、分支命名和提交关联 |
+| GH04 创建 Pull Request（已完成） | 实操课 | 写清标题、描述、变更范围和验证方式；验收 base/head、提交集合和 PR 元数据 |
+| GH05 Review、修改与合并（已完成） | 实操课 | 阅读 review、追加修复、回应并合并；验收 review 状态、更新提交和合并结果 |
+| GHC01 GitHub 协作挑战（已完成） | 挑战 | 从 Issue 到 PR、Review、修正和合并完成一次完整协作闭环 |
 
 ### 阶段 6：历史整理
 

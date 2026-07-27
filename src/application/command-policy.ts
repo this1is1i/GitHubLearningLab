@@ -14,5 +14,16 @@ export function parseCourseCommand(input: string, allowedSubcommands: string[]):
   for (const arg of argv.slice(2)) {
     if (isAbsolute(arg) || normalize(arg).startsWith('..')) throw new Error('Paths must stay inside the practice repository');
   }
+  const args = argv.slice(2);
+  if (argv[1] === 'branch' && !(
+    args.length === 0 || (args.length === 1 && (args[0] === '-vv' || !args[0]!.startsWith('-')))
+  )) throw new Error('This branch form is not allowed');
+  if (argv[1] === 'switch' && !(
+    (args.length === 1 && !args[0]!.startsWith('-'))
+    || (args.length === 2 && ['-c', '--create'].includes(args[0]!) && !args[1]!.startsWith('-'))
+    || (args.length === 4 && args[0] === '--no-track'
+      && ['-c', '--create'].includes(args[1]!)
+      && !args[2]!.startsWith('-') && !args[3]!.startsWith('-'))
+  )) throw new Error('This switch form is not allowed');
   return argv;
 }

@@ -182,6 +182,18 @@ export class ProgressStore {
       .get(courseId) as { id: string } | undefined;
   }
 
+  getLatestPassedAttempt(courseId: string): { id: string } | undefined {
+    return this.#database.prepare(
+      "SELECT id FROM course_attempts WHERE course_id = ? AND status = 'passed' ORDER BY completed_at DESC, rowid DESC LIMIT 1"
+    ).get(courseId) as { id: string } | undefined;
+  }
+
+  getLatestAttempt(courseId: string): { id: string } | undefined {
+    return this.#database.prepare(
+      'SELECT id FROM course_attempts WHERE course_id = ? ORDER BY rowid DESC LIMIT 1'
+    ).get(courseId) as { id: string } | undefined;
+  }
+
   #writeProgress(progress: CourseProgress[], now: string): void {
     const update = this.#database.prepare(`
       UPDATE course_progress
