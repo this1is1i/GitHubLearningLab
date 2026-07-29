@@ -19,6 +19,7 @@ import {
   validateBRC01, type BranchChallengeState, type BranchCommitState, type BranchCreationState, type CommitNode,
   validateR01, validateR02, validateR03, validateR04, validateRC01,
   validateREC01, validateREC02, validateREC03, validateREC04, validateREC05, validateRECC01, validateGH01, validateGH02, validateGH03, validateGH04, validateGH05, validateGHC01,
+  validateH01, validateH02, validateH03, validateHC01, validateA01, validateA02, validateA03, validateAC01, validateP01,
   type CommitSequenceState, type ConflictMergeState, type FastForwardMergeState
 } from '../domain/validators.js';
 import {
@@ -53,6 +54,21 @@ import {
   ghc01InitialPushStateIsSafe, ghc01FixPushStateIsSafe, ghc01AttemptStateIsSafe,
   githubCloneDirectoryIsOwned, githubCloneSourceIsExact, githubInternalDirectoryIsOwned
 } from '../git/github-course-scenario.js';
+import {
+  prepareH01Scenario, prepareH02Scenario, prepareH03Scenario, prepareHC01Scenario,
+  readH01State, readH02State, readH03State, readHC01State,
+  recoverH01Scenario, recoverH02Scenario, recoverH03Scenario, recoverHC01Scenario,
+  rollbackHistoryAttempt, rollbackHistoryPreparation
+} from '../git/history-course-scenario.js';
+import {
+  clearPassedA01Scenario, clearPassedAC01Scenario, prepareA01Scenario, prepareA02Scenario, prepareA03Scenario, prepareAC01Scenario,
+  readA01State, readA02State, readA03State, readAC01State,
+  recoverA01Scenario, recoverA02Scenario, recoverA03Scenario, recoverAC01Scenario,
+  rollbackAdvancedAttempt, rollbackAdvancedPreparation, restorePassedA01Scenario, restorePassedAC01Scenario
+} from '../git/advanced-course-scenario.js';
+import {
+  prepareP01Scenario, readP01State, recoverP01Scenario, rollbackP01Attempt, rollbackP01Preparation
+} from '../git/project-course-scenario.js';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -870,6 +886,90 @@ function branchLessonCommandAllowed(courseId: string, argv: string[]): boolean {
     if (subcommand === 'show') return JSON.stringify(args) === JSON.stringify(['HEAD:release-checklist.md']);
     return false;
   }
+  const exact = (...expected: string[]) => JSON.stringify(args) === JSON.stringify(expected);
+  if (courseId === 'H01') {
+    if (subcommand === 'status') return exact();
+    if (subcommand === 'log') return exact('--author=Lin', '--oneline')
+      || exact('--oneline', '--', 'pricing-rules.md') || exact('-Sdiscount=15', '--oneline');
+    if (subcommand === 'show') return exact('HEAD');
+    if (subcommand === 'blame') return exact('-L', '3,3', 'pricing-rules.md');
+    return false;
+  }
+  if (courseId === 'H02') {
+    if (subcommand === 'status') return exact();
+    if (subcommand === 'show') return exact('fix/checkout-rounding');
+    if (subcommand === 'log') return exact('--oneline', '--decorate', '-3');
+    if (subcommand === 'cherry-pick') return exact('fix/checkout-rounding');
+    return false;
+  }
+  if (courseId === 'H03' || courseId === 'HC01') {
+    const base = `refs/github-learning-lab/bases/${courseId}`;
+    if (subcommand === 'status') return exact();
+    if (subcommand === 'log') return exact('--format=%h %s', '--reverse', `${base}..HEAD`)
+      || exact('--oneline', '--reverse', `${base}..HEAD`);
+    if (subcommand === 'show') return courseId === 'HC01' && exact('rescue/payment-null');
+    if (subcommand === 'cherry-pick') return courseId === 'HC01' && exact('rescue/payment-null');
+    if (subcommand === 'blame') return false;
+    if (subcommand === 'rebase') return exact('-i', '--autosquash', base);
+    return false;
+  }
+  if (courseId === 'A01') {
+    if (subcommand === 'status') return exact();
+    if (subcommand === 'diff') return exact() || exact('--', 'inventory.ts');
+    if (subcommand === 'log') return exact('--oneline', '--decorate', '-3');
+    if (subcommand === 'switch') return exact('hotfix/a01') || exact('advanced/a01');
+    if (subcommand === 'stash') return exact('push', '-u', '-m', 'wip: inventory filter')
+      || exact('pop') || exact('list') || exact('show', '-p');
+    return false;
+  }
+  if (courseId === 'A02') {
+    if (subcommand === 'status') return exact();
+    if (subcommand === 'log') return exact('--oneline', '--decorate', '-3');
+    if (subcommand === 'show') return exact('refs/github-learning-lab/releases/A02') || exact('v1.0.0');
+    if (subcommand === 'tag') return exact('-a', 'v1.0.0', '-m', 'Release 1.0.0', 'refs/github-learning-lab/releases/A02');
+    return false;
+  }
+  if (courseId === 'A03') {
+    if (subcommand === 'status') return exact();
+    if (subcommand === 'log') return exact('--oneline', '--decorate', '-3');
+    if (subcommand === 'show') return exact('HEAD@{1}');
+    if (subcommand === 'reflog') return exact() || exact('show');
+    if (subcommand === 'branch') return exact('recovered/inventory', 'HEAD@{1}');
+    return false;
+  }
+  if (courseId === 'AC01') {
+    if (subcommand === 'status') return exact();
+    if (subcommand === 'diff') return exact() || exact('--', 'release-plan.ts');
+    if (subcommand === 'log') return exact('--oneline', '--decorate', '-4');
+    if (subcommand === 'show') return exact('HEAD@{1}') || exact('v1.1.0');
+    if (subcommand === 'reflog') return exact() || exact('show');
+    if (subcommand === 'branch') return exact('recovered/release-note', 'HEAD@{1}');
+    if (subcommand === 'stash') return exact('push', '-u', '-m', 'wip: release plan')
+      || exact('pop') || exact('list') || exact('show', '-p');
+    if (subcommand === 'switch') return exact('hotfix/ac01') || exact('advanced/ac01');
+    if (subcommand === 'tag') return exact('-a', 'v1.1.0', '-m', 'Release 1.1.0', 'recovered/release-note');
+    return false;
+  }
+  if (courseId === 'P01') {
+    if (subcommand === 'status') return exact();
+    if (subcommand === 'diff') return exact() || exact('--staged') || exact('--', 'delivery.ts') || exact('--', 'release.md');
+    if (subcommand === 'log') return exact('--graph', '--oneline', '--decorate', '-8');
+    if (subcommand === 'show') return exact('HEAD@{1}') || exact('v2.0.0');
+    if (subcommand === 'reflog') return exact() || exact('show');
+    if (subcommand === 'branch') return exact('recovered/audit', 'HEAD@{1}');
+    if (subcommand === 'stash') return exact('push', '-u', '-m', 'wip: P01 delivery')
+      || exact('pop') || exact('list') || exact('show', '-p');
+    if (subcommand === 'switch') return exact('-c', 'project/p01');
+    if (subcommand === 'add') return exact('delivery.ts', 'delivery.test.ts', 'release.md')
+      || exact('release.md') || exact('delivery.ts');
+    if (subcommand === 'commit') return exact('-m', 'feat: complete delivery workflow')
+      || exact('-m', 'merge: reconcile delivery release') || exact('-m', 'fix: address delivery review');
+    if (subcommand === 'fetch') return exact('project-origin');
+    if (subcommand === 'merge') return exact('project-origin/main');
+    if (subcommand === 'push') return exact('-u', 'project-origin', 'project/p01');
+    if (subcommand === 'tag') return exact('-a', 'v2.0.0', '-m', 'Release 2.0.0', 'HEAD');
+    return false;
+  }
   return true;
 }
 
@@ -989,7 +1089,7 @@ export function buildServer(options: ServerOptions) {
         return reply.code(409).send({ error: 'BRC01 课程状态引用缺失，无法安全修复' });
       }
     }
-    if (['R01', 'R02', 'R03', 'R04', 'RC01', 'REC01', 'REC02', 'REC03', 'REC04', 'REC05', 'RECC01', 'GH01', 'GH02', 'GH03', 'GH04', 'GH05', 'GHC01'].includes(request.params.id)
+    if (['R01', 'R02', 'R03', 'R04', 'RC01', 'REC01', 'REC02', 'REC03', 'REC04', 'REC05', 'RECC01', 'GH01', 'GH02', 'GH03', 'GH04', 'GH05', 'GHC01', 'H01', 'H02', 'H03', 'HC01', 'A01', 'A02', 'A03', 'AC01', 'P01'].includes(request.params.id)
       && progress?.status === 'active') {
       const attempt = options.store.getActiveAttempt(request.params.id);
       if (!attempt) return reply.code(409).send({ error: `找不到进行中的 ${request.params.id} 尝试` });
@@ -1014,7 +1114,15 @@ export function buildServer(options: ServerOptions) {
         } else if (request.params.id === 'GHC01'
           && !ghc01AttemptStateIsSafe(options.practiceRepository, attempt.id)) {
           throw new Error('GHC01 state is not exact');
-        }
+        } else if (request.params.id === 'H01') readH01State(options.practiceRepository, attempt.id);
+        else if (request.params.id === 'H02') readH02State(options.practiceRepository, attempt.id);
+        else if (request.params.id === 'H03') readH03State(options.practiceRepository, attempt.id);
+        else if (request.params.id === 'HC01') readHC01State(options.practiceRepository, attempt.id);
+        else if (request.params.id === 'A01') readA01State(options.practiceRepository, attempt.id);
+        else if (request.params.id === 'A02') readA02State(options.practiceRepository, attempt.id);
+        else if (request.params.id === 'A03') readA03State(options.practiceRepository, attempt.id);
+        else if (request.params.id === 'AC01') readAC01State(options.practiceRepository, attempt.id);
+        else if (request.params.id === 'P01') readP01State(options.practiceRepository, attempt.id);
         return reply.code(200).send({ attemptId: attempt.id, courseId: request.params.id, repaired: false });
       } catch {
         return reply.code(409).send({ error: `${request.params.id} 课程状态缺失，无法安全修复` });
@@ -1034,6 +1142,131 @@ export function buildServer(options: ServerOptions) {
     }
     if (!progress || !['available', 'needs_retry'].includes(progress.status)) {
       return reply.code(409).send({ error: 'Course is not available' });
+    }
+    if (request.params.id === 'H01' || request.params.id === 'H02') {
+      const attemptId = randomUUID();
+      if (progress.status === 'needs_retry') {
+        const previous = options.store.getLatestAttempt(request.params.id);
+        const recovered = previous && (request.params.id === 'H01'
+          ? recoverH01Scenario(options.practiceRepository, previous.id, attemptId)
+          : recoverH02Scenario(options.practiceRepository, previous.id, attemptId));
+        if (!recovered) {
+          return reply.code(409).send({ error: `${request.params.id} 当前状态超出课程恢复边界，已保留原状` });
+        }
+        try { options.store.startAttempt(request.params.id, attemptId); }
+        catch (error) { rollbackHistoryAttempt(options.practiceRepository, recovered); throw error; }
+        return reply.code(201).send({ attemptId, courseId: request.params.id, recovered: true });
+      }
+      const prepared = request.params.id === 'H01'
+        ? prepareH01Scenario(options.practiceRepository, attemptId)
+        : prepareH02Scenario(options.practiceRepository, attemptId);
+      try { options.store.startAttempt(request.params.id, attemptId); }
+      catch (error) {
+        rollbackHistoryPreparation(options.practiceRepository, prepared);
+        throw error;
+      }
+      return reply.code(201).send({ attemptId, courseId: request.params.id });
+    }
+    if (request.params.id === 'H03' || request.params.id === 'HC01') {
+      const attemptId = randomUUID();
+      if (progress.status === 'needs_retry') {
+        const previous = options.store.getLatestAttempt(request.params.id);
+        const recovered = previous && (request.params.id === 'H03'
+          ? recoverH03Scenario(options.practiceRepository, previous.id, attemptId)
+          : recoverHC01Scenario(options.practiceRepository, previous.id, attemptId));
+        if (!recovered) return reply.code(409).send({ error: `${request.params.id} 当前状态超出课程恢复边界，已保留原状` });
+        try { options.store.startAttempt(request.params.id, attemptId); }
+        catch (error) { rollbackHistoryAttempt(options.practiceRepository, recovered); throw error; }
+        return reply.code(201).send({ attemptId, courseId: request.params.id, recovered: true });
+      }
+      const prepared = request.params.id === 'H03'
+        ? prepareH03Scenario(options.practiceRepository, attemptId)
+        : prepareHC01Scenario(options.practiceRepository, attemptId);
+      try { options.store.startAttempt(request.params.id, attemptId); }
+      catch (error) {
+        rollbackHistoryPreparation(options.practiceRepository, prepared);
+        throw error;
+      }
+      return reply.code(201).send({ attemptId, courseId: request.params.id });
+    }
+    if (['A01', 'A02', 'A03', 'AC01'].includes(request.params.id)) {
+      if (progress.status === 'needs_retry') {
+        const previous = options.store.getLatestAttempt(request.params.id); const attemptId = randomUUID();
+        const recovered = previous && (request.params.id === 'A01'
+          ? recoverA01Scenario(options.practiceRepository, previous.id, attemptId)
+          : request.params.id === 'A02' ? recoverA02Scenario(options.practiceRepository, previous.id, attemptId)
+            : request.params.id === 'A03' ? recoverA03Scenario(options.practiceRepository, previous.id, attemptId)
+              : recoverAC01Scenario(options.practiceRepository, previous.id, attemptId));
+        if (!recovered) return reply.code(409).send({ error: `${request.params.id} 当前状态超出课程恢复边界，已保留原状` });
+        try { options.store.startAttempt(request.params.id, attemptId); }
+        catch (error) { rollbackAdvancedAttempt(options.practiceRepository, recovered); throw error; }
+        return reply.code(201).send({ attemptId, courseId: request.params.id, recovered: true });
+      }
+      if (request.params.id === 'A02') {
+        const passedA01 = options.store.getLatestPassedAttempt('A01');
+        if (!passedA01 || !clearPassedA01Scenario(options.practiceRepository, passedA01.id)) {
+          return reply.code(409).send({ error: 'A02 requires the exact passed A01 state' });
+        }
+      }
+      const attemptId = randomUUID();
+      let prepared: ReturnType<typeof prepareA01Scenario> | ReturnType<typeof prepareA02Scenario>
+        | ReturnType<typeof prepareA03Scenario> | ReturnType<typeof prepareAC01Scenario>;
+      try {
+        prepared = request.params.id === 'A01' ? prepareA01Scenario(options.practiceRepository, attemptId)
+          : request.params.id === 'A02' ? prepareA02Scenario(options.practiceRepository, attemptId)
+            : request.params.id === 'A03' ? prepareA03Scenario(options.practiceRepository, attemptId)
+              : prepareAC01Scenario(options.practiceRepository, attemptId);
+      } catch (error) {
+        if (request.params.id === 'A02') {
+          const passedA01 = options.store.getLatestPassedAttempt('A01');
+          if (passedA01) restorePassedA01Scenario(options.practiceRepository, passedA01.id);
+        }
+        throw error;
+      }
+      try { options.store.startAttempt(request.params.id, attemptId); }
+      catch (error) {
+        rollbackAdvancedPreparation(options.practiceRepository, prepared);
+        if (request.params.id === 'A02') {
+          const passedA01 = options.store.getLatestPassedAttempt('A01');
+          if (passedA01) restorePassedA01Scenario(options.practiceRepository, passedA01.id);
+        }
+        throw error;
+      }
+      return reply.code(201).send({ attemptId, courseId: request.params.id });
+    }
+    if (request.params.id === 'P01') {
+      if (progress.status === 'needs_retry') {
+        const previous = options.store.getLatestAttempt('P01'); const attemptId = randomUUID();
+        const recovered = previous && recoverP01Scenario(options.practiceRepository, previous.id, attemptId);
+        if (!recovered) {
+          return reply.code(409).send({ error: 'P01 当前状态超出项目恢复边界，已保留原状' });
+        }
+        try { options.store.startAttempt('P01', attemptId); }
+        catch (error) { rollbackP01Attempt(options.practiceRepository, recovered); throw error; }
+        return reply.code(201).send({ attemptId, courseId: 'P01', recovered: true });
+      }
+      const acProgress = options.store.getProgress().find((item) => item.courseId === 'AC01');
+      if (acProgress) {
+        const passed = options.store.getLatestPassedAttempt('AC01');
+        if (!passed || !clearPassedAC01Scenario(options.practiceRepository, passed.id)) {
+          return reply.code(409).send({ error: 'P01 requires the exact passed AC01 state' });
+        }
+      }
+      const attemptId = randomUUID(); let prepared: ReturnType<typeof prepareP01Scenario>;
+      try { prepared = prepareP01Scenario(options.practiceRepository, attemptId); }
+      catch (error) {
+        const passed = options.store.getLatestPassedAttempt('AC01');
+        if (passed) restorePassedAC01Scenario(options.practiceRepository, passed.id);
+        throw error;
+      }
+      try { options.store.startAttempt('P01', attemptId); }
+      catch (error) {
+        rollbackP01Preparation(options.practiceRepository, prepared);
+        const passed = options.store.getLatestPassedAttempt('AC01');
+        if (passed) restorePassedAC01Scenario(options.practiceRepository, passed.id);
+        throw error;
+      }
+      return reply.code(201).send({ attemptId, courseId: 'P01' });
     }
     if (request.params.id === 'BR01' && progress.status === 'available') {
       const snapshot = readRepositorySnapshot(options.practiceRepository);
@@ -2280,6 +2513,117 @@ export function buildServer(options: ServerOptions) {
           : '修复提交、发布状态、review 回应、合并结果或知识答案尚未满足 GH05 要求。'
       };
     }
+    if (request.params.id === 'H01' || request.params.id === 'H02') {
+      const courseId = request.params.id;
+      const attempt = options.store.getActiveAttempt(courseId);
+      if (!attempt) return reply.code(409).send({ error: `请先开始 ${courseId} 课程` });
+      const questions = courseId === 'H01' ? [
+        { id: 'q1', answer: 'git log --author=Lin' },
+        { id: 'q2', answer: 'git log -- pricing-rules.md' },
+        { id: 'q3', answer: 'git log -S"discount=15"' },
+        { id: 'q4', answer: 'git show' },
+        { id: 'q5', answer: 'Lin' }
+      ] : [
+        { id: 'q1', answer: '创建一个补丁相同但父节点不同的新提交' },
+        { id: 'q2', answer: '保持不变' },
+        { id: 'q3', answer: 'git show fix/checkout-rounding' },
+        { id: 'q4', answer: '只需要另一个分支中的单个修复' },
+        { id: 'q5', answer: '先解决冲突并继续或中止 cherry-pick' }
+      ];
+      const scored = scoreQuiz(questions, request.body?.answers ?? {}, 80);
+      let checked;
+      try {
+        checked = courseId === 'H01'
+          ? validateH01(readH01State(options.practiceRepository, attempt.id))
+          : validateH02(readH02State(options.practiceRepository, attempt.id));
+      } catch { checked = { passed: false, checks: [{ id: 'history-state', passed: false }] }; }
+      const passed = checked.passed && scored.passed;
+      options.store.completeAttempt(attempt.id, passed ? 'passed' : 'needs_retry', 0);
+      return {
+        ...scored, passed, checks: checked.checks, snapshot: readRepositorySnapshot(options.practiceRepository),
+        message: passed ? `${courseId} 已通过。` : '历史状态或知识答案尚未满足课程要求。'
+      };
+    }
+    if (request.params.id === 'H03' || request.params.id === 'HC01') {
+      const courseId = request.params.id;
+      const attempt = options.store.getActiveAttempt(courseId);
+      if (!attempt) return reply.code(409).send({ error: `请先开始 ${courseId} 课程` });
+      const questions = courseId === 'H03' ? [
+        { id: 'q1', answer: '把 fixup 提交合入目标提交' },
+        { id: 'q2', answer: '会改变被改写提交及其后代的 ID' },
+        { id: 'q3', answer: '只整理尚未共享的本地历史' },
+        { id: 'q4', answer: '由 fixup! 标题匹配目标提交' },
+        { id: 'q5', answer: '解决冲突后继续，或中止恢复' }
+      ] : [
+        { id: 'q1', answer: '先 show 候选修复再摘取' },
+        { id: 'q2', answer: '来源分支保持不变' },
+        { id: 'q3', answer: '功能、文档、空值修复' },
+        { id: 'q4', answer: 'autosquash 只整理匹配的 fixup 提交' },
+        { id: 'q5', answer: '最终工作区干净且历史线性' }
+      ];
+      const scored = scoreQuiz(questions, request.body?.answers ?? {}, 80);
+      let checked;
+      try {
+        checked = courseId === 'H03'
+          ? validateH03(readH03State(options.practiceRepository, attempt.id))
+          : validateHC01(readHC01State(options.practiceRepository, attempt.id));
+      } catch { checked = { passed: false, checks: [{ id: 'rewrite-state', passed: false }] }; }
+      const passed = checked.passed && scored.passed;
+      options.store.completeAttempt(attempt.id, passed ? 'passed' : 'needs_retry', 0);
+      return {
+        ...scored, passed, checks: checked.checks, snapshot: readRepositorySnapshot(options.practiceRepository),
+        message: passed ? `${courseId} 已通过。` : '历史改写结果或知识答案尚未满足课程要求。'
+      };
+    }
+    if (['A01', 'A02', 'A03', 'AC01'].includes(request.params.id)) {
+      const courseId = request.params.id;
+      const attempt = options.store.getActiveAttempt(courseId);
+      if (!attempt) return reply.code(409).send({ error: `请先开始 ${courseId} 课程` });
+      const questions = courseId === 'A01' ? [
+        { id: 'q1', answer: '同时保存跟踪与未跟踪修改' }, { id: 'q2', answer: '恢复并删除对应 stash' },
+        { id: 'q3', answer: '先 stash 再切换' }, { id: 'q4', answer: 'stash list' }, { id: 'q5', answer: '冲突需要人工解决' }
+      ] : courseId === 'A02' ? [
+        { id: 'q1', answer: '附注标签会创建独立 tag 对象' }, { id: 'q2', answer: '-a 创建附注标签' },
+        { id: 'q3', answer: '-m 提供标签说明' }, { id: 'q4', answer: '标签指向课程发布提交' },
+        { id: 'q5', answer: '已发布标签不应随意移动' }
+      ] : courseId === 'A03' ? [
+        { id: 'q1', answer: 'reflog 记录引用在本地的移动历史' }, { id: 'q2', answer: 'HEAD@{1} 表示 HEAD 的上一个位置' },
+        { id: 'q3', answer: '先创建恢复分支保留目标提交' }, { id: 'q4', answer: 'reflog 不是远端共享历史' },
+        { id: 'q5', answer: '过期或清理后条目可能消失' }
+      ] : [
+        { id: 'q1', answer: '先用 reflog 找回丢失提交' }, { id: 'q2', answer: '用分支固定恢复出的提交' },
+        { id: 'q3', answer: 'stash 保护未完成工作' }, { id: 'q4', answer: '附注标签指向恢复提交' },
+        { id: 'q5', answer: '最终回到课程分支并恢复工作区' }
+      ];
+      const scored = scoreQuiz(questions, request.body?.answers ?? {}, 80);
+      let checked;
+      try { checked = courseId === 'A01'
+        ? validateA01(readA01State(options.practiceRepository, attempt.id))
+        : courseId === 'A02' ? validateA02(readA02State(options.practiceRepository, attempt.id))
+          : courseId === 'A03' ? validateA03(readA03State(options.practiceRepository, attempt.id))
+            : validateAC01(readAC01State(options.practiceRepository, attempt.id)); }
+      catch { checked = { passed: false, checks: [{ id: 'advanced-state', passed: false }] }; }
+      const passed = checked.passed && scored.passed;
+      options.store.completeAttempt(attempt.id, passed ? 'passed' : 'needs_retry', 0);
+      return { ...scored, passed, checks: checked.checks, snapshot: readRepositorySnapshot(options.practiceRepository),
+        message: passed ? `${courseId} 已通过。` : '高级操作状态或知识答案尚未满足课程要求。' };
+    }
+    if (request.params.id === 'P01') {
+      const attempt = options.store.getActiveAttempt('P01');
+      if (!attempt) return reply.code(409).send({ error: '请先开始 P01 项目' });
+      const scored = scoreQuiz([
+        { id: 'q1', answer: '先固定丢失提交再移动 HEAD' }, { id: 'q2', answer: 'fetch 后再合并远端事实' },
+        { id: 'q3', answer: '合并提交连接本地功能与队友提交' }, { id: 'q4', answer: 'review 修复追加在合并结果之后' },
+        { id: 'q5', answer: '版本标签指向最终已审查提交' }
+      ], request.body?.answers ?? {}, 80);
+      let checked;
+      try { checked = validateP01(readP01State(options.practiceRepository, attempt.id)); }
+      catch { checked = { passed: false, checks: [{ id: 'project-state', passed: false }] }; }
+      const passed = checked.passed && scored.passed;
+      options.store.completeAttempt(attempt.id, passed ? 'passed' : 'needs_retry', 0);
+      return { ...scored, passed, checks: checked.checks, snapshot: readRepositorySnapshot(options.practiceRepository),
+        message: passed ? 'P01 已通过，完整学习路径已完成。' : '项目图、远端、恢复、标签或知识答案尚未满足要求。' };
+    }
     if (request.params.id === 'BRC01') {
       const attempt = options.store.getActiveAttempt('BRC01');
       if (!attempt) return reply.code(409).send({ error: '请先开始 BRC01 挑战' });
@@ -2381,11 +2725,97 @@ export function buildServer(options: ServerOptions) {
         GH03: ['status', 'remote', 'branch', 'switch', 'diff', 'add', 'commit', 'log', 'show'],
         GH04: ['status', 'remote', 'branch', 'push', 'log', 'show'],
         GH05: ['status', 'diff', 'add', 'commit', 'push', 'branch', 'log', 'show'],
-        GHC01: ['status', 'remote', 'fetch', 'switch', 'diff', 'add', 'commit', 'push', 'branch', 'log', 'show']
+        GHC01: ['status', 'remote', 'fetch', 'switch', 'diff', 'add', 'commit', 'push', 'branch', 'log', 'show'],
+        H01: ['status', 'log', 'show', 'blame'],
+        H02: ['status', 'log', 'show', 'cherry-pick'],
+        H03: ['status', 'log', 'show', 'rebase'],
+        HC01: ['status', 'log', 'show', 'blame', 'cherry-pick', 'rebase'],
+        A01: ['status', 'diff', 'stash', 'switch', 'log'],
+        A02: ['status', 'log', 'show', 'tag'],
+        A03: ['status', 'log', 'show', 'reflog', 'branch'],
+        AC01: ['status', 'diff', 'log', 'show', 'reflog', 'branch', 'stash', 'switch', 'tag'],
+        P01: ['status', 'diff', 'log', 'show', 'reflog', 'branch', 'stash', 'switch', 'add', 'commit', 'fetch', 'merge', 'push', 'tag']
       };
       const argv = parseCourseCommand(request.body.command, current ? allowedByCourse[current.courseId] ?? [] : ['status', 'diff', 'log']);
       if (current && !branchLessonCommandAllowed(current.courseId, argv)) {
         throw new Error(`This ${current.courseId} branch command is not allowed`);
+      }
+      if (current?.courseId === 'H02' && argv[1] === 'cherry-pick'
+        && JSON.stringify(argv.slice(2)) !== JSON.stringify(['fix/checkout-rounding'])) {
+        throw new Error('H02 only allows cherry-picking fix/checkout-rounding');
+      }
+      if (current?.courseId === 'HC01' && argv[1] === 'cherry-pick'
+        && JSON.stringify(argv.slice(2)) !== JSON.stringify(['rescue/payment-null'])) {
+        throw new Error('HC01 only allows cherry-picking rescue/payment-null');
+      }
+      if ((current?.courseId === 'H03' || current?.courseId === 'HC01') && argv[1] === 'rebase') {
+        const expectedBase = `refs/github-learning-lab/bases/${current.courseId}`;
+        if (JSON.stringify(argv.slice(2)) !== JSON.stringify(['-i', '--autosquash', expectedBase])) {
+          throw new Error(`${current.courseId} only allows the controlled interactive autosquash command`);
+        }
+      }
+      if (current?.courseId === 'A01' && argv[1] === 'switch'
+        && (argv.length !== 3 || !['advanced/a01', 'hotfix/a01'].includes(argv[2]!))) {
+        throw new Error('A01 only allows switching between its two course branches');
+      }
+      if (current?.courseId === 'A01' && argv[1] === 'stash') {
+        const allowed = [
+          ['push', '-u', '-m', 'wip: inventory filter'], ['pop'], ['list'], ['show', '-p']
+        ];
+        if (!allowed.some((args) => JSON.stringify(args) === JSON.stringify(argv.slice(2)))) {
+          throw new Error('This A01 stash form is not allowed');
+        }
+      }
+      if (current?.courseId === 'A02' && argv[1] === 'tag'
+        && JSON.stringify(argv.slice(2)) !== JSON.stringify([
+          '-a', 'v1.0.0', '-m', 'Release 1.0.0', 'refs/github-learning-lab/releases/A02'
+        ])) throw new Error('A02 only allows the exact annotated release tag');
+      if (current?.courseId === 'A03' && argv[1] === 'branch'
+        && JSON.stringify(argv.slice(2)) !== JSON.stringify(['recovered/inventory', 'HEAD@{1}'])) {
+        throw new Error('A03 only allows recovering HEAD@{1} to recovered/inventory');
+      }
+      if (current?.courseId === 'AC01') {
+        if (argv[1] === 'branch'
+          && JSON.stringify(argv.slice(2)) !== JSON.stringify(['recovered/release-note', 'HEAD@{1}'])) {
+          throw new Error('AC01 only allows recovering HEAD@{1} to recovered/release-note');
+        }
+        if (argv[1] === 'switch' && (argv.length !== 3 || !['advanced/ac01', 'hotfix/ac01'].includes(argv[2]!))) {
+          throw new Error('AC01 only allows switching between its two course branches');
+        }
+        if (argv[1] === 'stash') {
+          const allowed = [['push', '-u', '-m', 'wip: release plan'], ['pop'], ['list'], ['show', '-p']];
+          if (!allowed.some((args) => JSON.stringify(args) === JSON.stringify(argv.slice(2)))) {
+            throw new Error('This AC01 stash form is not allowed');
+          }
+        }
+        if (argv[1] === 'tag' && JSON.stringify(argv.slice(2)) !== JSON.stringify([
+          '-a', 'v1.1.0', '-m', 'Release 1.1.0', 'recovered/release-note'
+        ])) throw new Error('AC01 only allows the exact annotated release tag');
+      }
+      if (current?.courseId === 'P01') {
+        const args = argv.slice(2);
+        const exact = (...expected: string[]) => JSON.stringify(args) === JSON.stringify(expected);
+        if (argv[1] === 'branch' && !exact('recovered/audit', 'HEAD@{1}')) throw new Error('P01 recovery branch is not exact');
+        if (argv[1] === 'stash' && ![
+          ['push', '-u', '-m', 'wip: P01 delivery'], ['pop'], ['list'], ['show', '-p']
+        ].some((item) => JSON.stringify(item) === JSON.stringify(args))) throw new Error('P01 stash form is not allowed');
+        if (argv[1] === 'switch' && !exact('-c', 'project/p01')) throw new Error('P01 task branch is not exact');
+        if (argv[1] === 'add') {
+          const allowed = [
+            ['delivery.ts', 'delivery.test.ts', 'release.md'], ['release.md'], ['delivery.ts']
+          ];
+          if (!allowed.some((item) => JSON.stringify(item) === JSON.stringify(args))) throw new Error('P01 add paths are not exact');
+        }
+        if (argv[1] === 'commit' && ![
+          ['-m', 'feat: complete delivery workflow'], ['-m', 'merge: reconcile delivery release'],
+          ['-m', 'fix: address delivery review']
+        ].some((item) => JSON.stringify(item) === JSON.stringify(args))) throw new Error('P01 commit title is not allowed');
+        if (argv[1] === 'fetch' && !exact('project-origin')) throw new Error('P01 fetch remote is not exact');
+        if (argv[1] === 'merge' && !exact('project-origin/main')) throw new Error('P01 merge source is not exact');
+        if (argv[1] === 'push' && !exact('-u', 'project-origin', 'project/p01')) throw new Error('P01 push target is not exact');
+        if (argv[1] === 'tag' && !exact('-a', 'v2.0.0', '-m', 'Release 2.0.0', 'HEAD')) {
+          throw new Error('P01 release tag is not exact');
+        }
       }
       if ((current?.courseId === 'GH01' || current?.courseId === 'GH02') && argv[1] === 'clone') {
         const attempt = options.store.getActiveAttempt(current.courseId);
@@ -2460,7 +2890,12 @@ export function buildServer(options: ServerOptions) {
             options.practiceRepository, '.git', 'github-learning-lab', 'github', 'GH02', 'upstream.git'
           )]
         : argv.slice(1);
-      const executed = spawnSync(argv[0]!, executionArgs, { cwd: commandCwd, encoding: 'utf8' });
+      const controlledRebase = (current?.courseId === 'H03' || current?.courseId === 'HC01')
+        && argv[1] === 'rebase';
+      const executed = spawnSync(argv[0]!, executionArgs, {
+        cwd: commandCwd, encoding: 'utf8',
+        env: controlledRebase ? { ...process.env, GIT_SEQUENCE_EDITOR: 'true' } : process.env
+      });
       if (executed.error) throw executed.error;
       if (gh04PushAttempt && executed.status === 0
         && !gh04PushStateIsSafe(options.practiceRepository, gh04PushAttempt.id, true)) {

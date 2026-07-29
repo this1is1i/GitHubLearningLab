@@ -53,7 +53,16 @@ describe('learning lab server', () => {
       expect.objectContaining({ id: 'GH03', status: 'locked', kind: 'operation' }),
       expect.objectContaining({ id: 'GH04', status: 'locked', kind: 'operation' }),
       expect.objectContaining({ id: 'GH05', status: 'locked', kind: 'operation' }),
-      expect.objectContaining({ id: 'GHC01', status: 'locked', kind: 'challenge' })
+      expect.objectContaining({ id: 'GHC01', status: 'locked', kind: 'challenge' }),
+      expect.objectContaining({ id: 'H01', status: 'locked', kind: 'operation' }),
+      expect.objectContaining({ id: 'H02', status: 'locked', kind: 'operation' }),
+      expect.objectContaining({ id: 'H03', status: 'locked', kind: 'operation' }),
+      expect.objectContaining({ id: 'HC01', status: 'locked', kind: 'challenge' }),
+      expect.objectContaining({ id: 'A01', status: 'locked', kind: 'operation' }),
+      expect.objectContaining({ id: 'A02', status: 'locked', kind: 'operation' }),
+      expect.objectContaining({ id: 'A03', status: 'locked', kind: 'operation' }),
+      expect.objectContaining({ id: 'AC01', status: 'locked', kind: 'challenge' }),
+      expect.objectContaining({ id: 'P01', status: 'locked', kind: 'challenge' })
     ]);
   });
 
@@ -1153,6 +1162,249 @@ describe('learning lab server', () => {
       { path: 'release-note.md', index: 'unmerged', worktree: 'unmerged' }
     ]);
   }, 20_000);
+
+  it('runs H01 as read-only history inspection and H02 as one exact cherry-pick', async () => {
+    const repository = mkdtempSync(join(tmpdir(), 'learning-lab-history-server-'));
+    const { execFileSync } = await import('node:child_process');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main');
+    git('config', 'user.name', 'Test');
+    git('config', 'user.email', 'test@example.invalid');
+    git('config', 'core.autocrlf', 'false');
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(join(repository, 'README.md'), 'base\n', 'utf8');
+    git('add', 'README.md');
+    git('commit', '-m', 'base');
+    const store = new ProgressStore(':memory:');
+    store.initializeCourses(['H01', 'H02']);
+    const server = buildServer({ store, practiceRepository: repository });
+    resources.push(server, store);
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/H01/start' })).statusCode).toBe(201);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git log --author=Lin --oneline'
+    } })).statusCode).toBe(200);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git commit -m forbidden'
+    } })).statusCode).toBe(400);
+    const h01 = await server.inject({ method: 'POST', url: '/api/courses/H01/check', payload: { answers: {
+      q1: 'git log --author=Lin', q2: 'git log -- pricing-rules.md', q3: 'git log -S"discount=15"',
+      q4: 'git show', q5: 'Lin'
+    } } });
+    expect(h01.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/H02/start' })).statusCode).toBe(201);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git cherry-pick fix/checkout-rounding'
+    } })).statusCode).toBe(200);
+    const h02 = await server.inject({ method: 'POST', url: '/api/courses/H02/check', payload: { answers: {
+      q1: '创建一个补丁相同但父节点不同的新提交', q2: '保持不变', q3: 'git show fix/checkout-rounding',
+      q4: '只需要另一个分支中的单个修复', q5: '先解决冲突并继续或中止 cherry-pick'
+    } } });
+    expect(h02.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+  }, 40_000);
+
+  it('safely reattaches H01 after a failed knowledge check', async () => {
+    const repository = mkdtempSync(join(tmpdir(), 'learning-lab-history-retry-'));
+    const { execFileSync } = await import('node:child_process');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(join(repository, 'README.md'), 'base\n', 'utf8'); git('add', 'README.md'); git('commit', '-m', 'base');
+    const store = new ProgressStore(':memory:'); store.initializeCourses(['H01', 'H02']);
+    const server = buildServer({ store, practiceRepository: repository }); resources.push(server, store);
+
+    await server.inject({ method: 'POST', url: '/api/courses/H01/start' });
+    await server.inject({ method: 'POST', url: '/api/courses/H01/check', payload: { answers: {} } });
+    expect((await server.inject({ method: 'POST', url: '/api/courses/H01/start' })).statusCode).toBe(201);
+  }, 30_000);
+
+  it('safely resets only the H02 course patch before retrying', async () => {
+    const repository = mkdtempSync(join(tmpdir(), 'learning-lab-h02-retry-'));
+    const { execFileSync } = await import('node:child_process');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync(join(repository, 'README.md'), 'base\n', 'utf8'); git('add', 'README.md'); git('commit', '-m', 'base');
+    const store = new ProgressStore(':memory:'); store.initializeCourses(['H02']);
+    const server = buildServer({ store, practiceRepository: repository }); resources.push(server, store);
+
+    await server.inject({ method: 'POST', url: '/api/courses/H02/start' });
+    await server.inject({ method: 'POST', url: '/api/commands', payload: { command: 'git cherry-pick fix/checkout-rounding' } });
+    await server.inject({ method: 'POST', url: '/api/courses/H02/check', payload: { answers: {} } });
+    const retried = await server.inject({ method: 'POST', url: '/api/courses/H02/start' });
+    expect(retried.statusCode, retried.body).toBe(201);
+    expect(git('rev-parse', 'HEAD')).toBe(git('rev-parse', `refs/github-learning-lab/checkpoints/H02/${retried.json().attemptId}`));
+  }, 30_000);
+
+  it('runs H03 and HC01 through the controlled autosquash path', async () => {
+    const repository = mkdtempSync(join(tmpdir(), 'learning-lab-rewrite-server-'));
+    const { execFileSync } = await import('node:child_process');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
+    const { writeFileSync } = await import('node:fs'); writeFileSync(join(repository, 'README.md'), 'base\n', 'utf8');
+    git('add', 'README.md'); git('commit', '-m', 'base');
+    const store = new ProgressStore(':memory:'); store.initializeCourses(['H03', 'HC01']);
+    const server = buildServer({ store, practiceRepository: repository }); resources.push(server, store);
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/H03/start' })).statusCode).toBe(201);
+    const rebase = await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git rebase -i --autosquash refs/github-learning-lab/bases/H03'
+    } });
+    expect(rebase.statusCode, rebase.body).toBe(200);
+    const h03 = await server.inject({ method: 'POST', url: '/api/courses/H03/check', payload: { answers: {
+      q1: '把 fixup 提交合入目标提交', q2: '会改变被改写提交及其后代的 ID', q3: '只整理尚未共享的本地历史',
+      q4: '由 fixup! 标题匹配目标提交', q5: '解决冲突后继续，或中止恢复'
+    } } });
+    expect(h03.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/HC01/start' })).statusCode).toBe(201);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git cherry-pick rescue/payment-null'
+    } })).statusCode).toBe(200);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git rebase -i --autosquash refs/github-learning-lab/bases/HC01'
+    } })).statusCode).toBe(200);
+    const hc01 = await server.inject({ method: 'POST', url: '/api/courses/HC01/check', payload: { answers: {
+      q1: '先 show 候选修复再摘取', q2: '来源分支保持不变', q3: '功能、文档、空值修复',
+      q4: 'autosquash 只整理匹配的 fixup 提交', q5: '最终工作区干净且历史线性'
+    } } });
+    expect(hc01.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+  }, 40_000);
+
+  it('runs the complete advanced stage through its combined challenge', async () => {
+    const repository = mkdtempSync(join(tmpdir(), 'learning-lab-advanced-server-'));
+    const { execFileSync } = await import('node:child_process');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
+    const { writeFileSync } = await import('node:fs'); writeFileSync(join(repository, 'README.md'), 'base\n', 'utf8');
+    git('add', 'README.md'); git('commit', '-m', 'base');
+    const store = new ProgressStore(':memory:'); store.initializeCourses(['A01', 'A02', 'A03', 'AC01']);
+    const server = buildServer({ store, practiceRepository: repository }); resources.push(server, store);
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/A01/start' })).statusCode).toBe(201);
+    for (const command of [
+      'git stash push -u -m "wip: inventory filter"', 'git switch hotfix/a01',
+      'git switch advanced/a01', 'git stash pop'
+    ]) expect((await server.inject({ method: 'POST', url: '/api/commands', payload: { command } })).statusCode).toBe(200);
+    const a01 = await server.inject({ method: 'POST', url: '/api/courses/A01/check', payload: { answers: {
+      q1: '同时保存跟踪与未跟踪修改', q2: '恢复并删除对应 stash', q3: '先 stash 再切换',
+      q4: 'stash list', q5: '冲突需要人工解决'
+    } } });
+    expect(a01.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/A02/start' })).statusCode).toBe(201);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git tag -a v1.0.0 -m "Release 1.0.0" refs/github-learning-lab/releases/A02'
+    } })).statusCode).toBe(200);
+    const a02 = await server.inject({ method: 'POST', url: '/api/courses/A02/check', payload: { answers: {
+      q1: '附注标签会创建独立 tag 对象', q2: '-a 创建附注标签', q3: '-m 提供标签说明',
+      q4: '标签指向课程发布提交', q5: '已发布标签不应随意移动'
+    } } });
+    expect(a02.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/A03/start' })).statusCode).toBe(201);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git reflog expire --expire=now --all'
+    } })).statusCode).toBe(400);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git show --output=../outside.txt HEAD@{1}'
+    } })).statusCode).toBe(400);
+    expect(existsSync(join(repository, '..', 'outside.txt'))).toBe(false);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git branch recovered/inventory HEAD@{1}'
+    } })).statusCode).toBe(200);
+    const a03 = await server.inject({ method: 'POST', url: '/api/courses/A03/check', payload: { answers: {
+      q1: 'reflog 记录引用在本地的移动历史', q2: 'HEAD@{1} 表示 HEAD 的上一个位置',
+      q3: '先创建恢复分支保留目标提交', q4: 'reflog 不是远端共享历史', q5: '过期或清理后条目可能消失'
+    } } });
+    expect(a03.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/AC01/start' })).statusCode).toBe(201);
+    for (const command of [
+      'git branch recovered/release-note HEAD@{1}', 'git stash push -u -m "wip: release plan"',
+      'git switch hotfix/ac01', 'git switch advanced/ac01', 'git stash pop',
+      'git tag -a v1.1.0 -m "Release 1.1.0" recovered/release-note'
+    ]) expect((await server.inject({ method: 'POST', url: '/api/commands', payload: { command } })).statusCode).toBe(200);
+    const ac01 = await server.inject({ method: 'POST', url: '/api/courses/AC01/check', payload: { answers: {
+      q1: '先用 reflog 找回丢失提交', q2: '用分支固定恢复出的提交', q3: 'stash 保护未完成工作',
+      q4: '附注标签指向恢复提交', q5: '最终回到课程分支并恢复工作区'
+    } } });
+    expect(ac01.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+  }, 40_000);
+
+  it('safely reuses an exact A03 recovery state on retry', async () => {
+    const repository = mkdtempSync(join(tmpdir(), 'learning-lab-a03-retry-'));
+    const { execFileSync } = await import('node:child_process');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
+    const { writeFileSync } = await import('node:fs'); writeFileSync(join(repository, 'README.md'), 'base\n', 'utf8');
+    git('add', 'README.md'); git('commit', '-m', 'base');
+    const store = new ProgressStore(':memory:'); store.initializeCourses(['A03']);
+    const server = buildServer({ store, practiceRepository: repository }); resources.push(server, store);
+
+    expect((await server.inject({ method: 'POST', url: '/api/courses/A03/start' })).statusCode).toBe(201);
+    expect((await server.inject({ method: 'POST', url: '/api/commands', payload: {
+      command: 'git branch recovered/inventory HEAD@{1}'
+    } })).statusCode).toBe(200);
+    const failed = await server.inject({ method: 'POST', url: '/api/courses/A03/check', payload: { answers: {} } });
+    expect(failed.json()).toEqual(expect.objectContaining({ passed: false }));
+    const retry = await server.inject({ method: 'POST', url: '/api/courses/A03/start' });
+    expect(retry.statusCode).toBe(201); expect(retry.json()).toEqual(expect.objectContaining({ recovered: true }));
+  });
+
+  it('runs P01 from recovery through reviewed release publication', async () => {
+    const repository = mkdtempSync(join(tmpdir(), 'learning-lab-p01-server-'));
+    const { execFileSync } = await import('node:child_process');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
+    git('config', 'core.autocrlf', 'false');
+    const { writeFileSync } = await import('node:fs'); writeFileSync(join(repository, 'README.md'), 'base\n', 'utf8');
+    git('add', 'README.md'); git('commit', '-m', 'base');
+    const store = new ProgressStore(':memory:'); store.initializeCourses(['P01']);
+    const server = buildServer({ store, practiceRepository: repository }); resources.push(server, store);
+    expect((await server.inject({ method: 'POST', url: '/api/courses/P01/start' })).statusCode).toBe(201);
+    for (const command of [
+      'git branch recovered/audit HEAD@{1}', 'git stash push -u -m "wip: P01 delivery"',
+      'git switch -c project/p01', 'git stash pop', 'git add delivery.ts delivery.test.ts release.md',
+      'git commit -m "feat: complete delivery workflow"', 'git fetch project-origin'
+    ]) expect((await server.inject({ method: 'POST', url: '/api/commands', payload: { command } })).statusCode).toBe(200);
+    const merge = await server.inject({ method: 'POST', url: '/api/commands', payload: { command: 'git merge project-origin/main' } });
+    expect(merge.statusCode).toBe(200); expect(merge.json().exitCode).not.toBe(0);
+    writeFileSync(join(repository, 'release.md'), '# Delivery release\n\nStatus: ready and reviewed\nOwners: learner + teammate\n', 'utf8');
+    for (const command of ['git add release.md', 'git commit -m "merge: reconcile delivery release"']) {
+      expect((await server.inject({ method: 'POST', url: '/api/commands', payload: { command } })).statusCode).toBe(200);
+    }
+    writeFileSync(join(repository, 'delivery.ts'), 'export const deliver = (value: string) => value.trim() || "pending";\n', 'utf8');
+    for (const command of [
+      'git add delivery.ts', 'git commit -m "fix: address delivery review"',
+      'git push -u project-origin project/p01', 'git tag -a v2.0.0 -m "Release 2.0.0" HEAD'
+    ]) expect((await server.inject({ method: 'POST', url: '/api/commands', payload: { command } })).statusCode).toBe(200);
+    const checked = await server.inject({ method: 'POST', url: '/api/courses/P01/check', payload: { answers: {
+      q1: '先固定丢失提交再移动 HEAD', q2: 'fetch 后再合并远端事实', q3: '合并提交连接本地功能与队友提交',
+      q4: 'review 修复追加在合并结果之后', q5: '版本标签指向最终已审查提交'
+    } } });
+    expect(checked.json()).toEqual(expect.objectContaining({ passed: true, score: 100 }));
+  }, 40_000);
+
+  it.each(['A01', 'P01'])('rolls back %s preparation when attempt persistence fails', async (courseId) => {
+    const repository = mkdtempSync(join(tmpdir(), `learning-lab-${courseId.toLowerCase()}-rollback-`));
+    const { execFileSync } = await import('node:child_process');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, encoding: 'utf8' }).trim();
+    git('init', '-b', 'main'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
+    git('config', 'core.autocrlf', 'false');
+    const { writeFileSync } = await import('node:fs'); writeFileSync(join(repository, 'README.md'), 'base\n', 'utf8');
+    git('add', 'README.md'); git('commit', '-m', 'base'); const originalHead = git('rev-parse', 'HEAD');
+    const store = new ProgressStore(':memory:'); store.initializeCourses([courseId]);
+    vi.spyOn(store, 'startAttempt').mockImplementationOnce(() => { throw new Error('injected persistence failure'); });
+    const server = buildServer({ store, practiceRepository: repository }); resources.push(server, store);
+
+    expect((await server.inject({ method: 'POST', url: `/api/courses/${courseId}/start` })).statusCode).toBe(500);
+    expect(git('branch', '--show-current')).toBe('main'); expect(git('rev-parse', 'HEAD')).toBe(originalHead);
+    expect(git('status', '--porcelain=v1')).toBe('');
+    expect(git('for-each-ref', '--format=%(refname)', `refs/github-learning-lab/checkpoints/${courseId}/`)).toBe('');
+    if (courseId === 'P01') expect(git('remote')).not.toContain('project-origin');
+  }, 30_000);
 
   it('returns a controlled conflict when REC03 retry refs are missing', async () => {
     const repository = mkdtempSync(join(tmpdir(), 'learning-lab-rec03-missing-ref-'));

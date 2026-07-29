@@ -168,6 +168,69 @@ const questionSets: Record<string, Question[]> = {
     { id: 'q3', prompt: 'changes_requested 表示什么？', options: ['changes_requested 需要修正并重新审查', '已经批准合并', 'Issue 已关闭'], answer: 'changes_requested 需要修正并重新审查' },
     { id: 'q4', prompt: '本课 merge commit 的两个父提交是什么？', options: ['合并提交的两个父提交分别是原 base 和更新后的 head', '本地 main 和 fork main', '两个相同提交'], answer: '合并提交的两个父提交分别是原 base 和更新后的 head' },
     { id: 'q5', prompt: '带 Closes #3 的 PR 合并后平台状态怎样？', options: ['PR 变为 merged，Issue #3 变为 closed', 'PR 仍 open，Issue 被删除', '只移动本地 main'], answer: 'PR 变为 merged，Issue #3 变为 closed' }
+  ],
+  H01: [
+    { id: 'q1', prompt: '按作者 Lin 筛选历史使用什么？', options: ['git log --author=Lin', 'git show Lin', 'git blame Lin'], answer: 'git log --author=Lin' },
+    { id: 'q2', prompt: '只查看 pricing-rules.md 的历史使用什么？', options: ['git log -- pricing-rules.md', 'git log --all', 'git status pricing-rules.md'], answer: 'git log -- pricing-rules.md' },
+    { id: 'q3', prompt: '查找引入 discount=15 的提交使用什么？', options: ['git log -S"discount=15"', 'git log --author=15', 'git show HEAD~15'], answer: 'git log -S"discount=15"' },
+    { id: 'q4', prompt: '检查指定提交的补丁和元数据使用什么？', options: ['git show', 'git add', 'git switch'], answer: 'git show' },
+    { id: 'q5', prompt: 'enterprise 折扣上限这一行最终由谁修改？', options: ['Lin', 'Maya', 'Learning Lab'], answer: 'Lin' }
+  ],
+  H02: [
+    { id: 'q1', prompt: 'cherry-pick 来源提交后会发生什么？', options: ['创建一个补丁相同但父节点不同的新提交', '移动来源分支', '创建双父合并提交'], answer: '创建一个补丁相同但父节点不同的新提交' },
+    { id: 'q2', prompt: 'cherry-pick 后来源分支应怎样？', options: ['保持不变', '移动到当前 HEAD', '被删除'], answer: '保持不变' },
+    { id: 'q3', prompt: '摘取前检查来源补丁使用什么？', options: ['git show fix/checkout-rounding', 'git status --all', 'git add fix/checkout-rounding'], answer: 'git show fix/checkout-rounding' },
+    { id: 'q4', prompt: 'cherry-pick 最适合哪个场景？', options: ['只需要另一个分支中的单个修复', '需要合并整个分支图', '只查看历史'], answer: '只需要另一个分支中的单个修复' },
+    { id: 'q5', prompt: '摘取发生冲突时应怎样？', options: ['先解决冲突并继续或中止 cherry-pick', '直接删除 .git', '强制移动来源分支'], answer: '先解决冲突并继续或中止 cherry-pick' }
+  ],
+  H03: [
+    { id: 'q1', prompt: 'autosquash 如何处理 fixup 提交？', options: ['把 fixup 提交合入目标提交', '发布到远端', '删除目标文件'], answer: '把 fixup 提交合入目标提交' },
+    { id: 'q2', prompt: 'rebase 后提交 ID 怎样？', options: ['会改变被改写提交及其后代的 ID', '全部不变', '只变分支名'], answer: '会改变被改写提交及其后代的 ID' },
+    { id: 'q3', prompt: '本课 rebase 适合什么边界？', options: ['只整理尚未共享的本地历史', '改写公共 main', '删除远端提交'], answer: '只整理尚未共享的本地历史' },
+    { id: 'q4', prompt: 'autosquash 如何找到目标提交？', options: ['由 fixup! 标题匹配目标提交', '按文件大小', '按远端名称'], answer: '由 fixup! 标题匹配目标提交' },
+    { id: 'q5', prompt: 'rebase 冲突时应怎样？', options: ['解决冲突后继续，或中止恢复', '删除仓库', '强制 push'], answer: '解决冲突后继续，或中止恢复' }
+  ],
+  HC01: [
+    { id: 'q1', prompt: '挑战中摘取修复前先做什么？', options: ['先 show 候选修复再摘取', '直接 reset', '删除来源分支'], answer: '先 show 候选修复再摘取' },
+    { id: 'q2', prompt: '摘取完成后来源分支怎样？', options: ['来源分支保持不变', '移动到当前 HEAD', '被删除'], answer: '来源分支保持不变' },
+    { id: 'q3', prompt: '最终三次提交的职责顺序是什么？', options: ['功能、文档、空值修复', '文档、功能、合并', '修复、fixup、功能'], answer: '功能、文档、空值修复' },
+    { id: 'q4', prompt: '挑战中的 autosquash 会做什么？', options: ['autosquash 只整理匹配的 fixup 提交', '合并来源分支', '删除全部文档'], answer: 'autosquash 只整理匹配的 fixup 提交' },
+    { id: 'q5', prompt: '最终还必须满足什么？', options: ['最终工作区干净且历史线性', '保留 rebase 中间态', '产生双父提交'], answer: '最终工作区干净且历史线性' }
+  ],
+  A01: [
+    { id: 'q1', prompt: 'stash push -u 会怎样？', options: ['同时保存跟踪与未跟踪修改', '只保存提交', '删除分支'], answer: '同时保存跟踪与未跟踪修改' },
+    { id: 'q2', prompt: 'stash pop 的结果是什么？', options: ['恢复并删除对应 stash', '只显示 stash', '创建标签'], answer: '恢复并删除对应 stash' },
+    { id: 'q3', prompt: '脏工作区阻止切换时应怎样？', options: ['先 stash 再切换', '强制删除文件', '改写远端'], answer: '先 stash 再切换' },
+    { id: 'q4', prompt: '查看 stash 列表使用什么？', options: ['stash list', 'tag list', 'branch -D'], answer: 'stash list' },
+    { id: 'q5', prompt: 'pop 产生冲突时怎样？', options: ['冲突需要人工解决', '自动丢弃修改', '删除仓库'], answer: '冲突需要人工解决' }
+  ],
+  A02: [
+    { id: 'q1', prompt: '附注标签与轻量标签的对象差异是什么？', options: ['附注标签会创建独立 tag 对象', '没有区别', '轻量标签创建两个对象'], answer: '附注标签会创建独立 tag 对象' },
+    { id: 'q2', prompt: '-a 参数做什么？', options: ['-a 创建附注标签', '-a 删除标签', '-a 推送标签'], answer: '-a 创建附注标签' },
+    { id: 'q3', prompt: '-m 参数做什么？', options: ['-m 提供标签说明', '-m 移动分支', '-m 合并提交'], answer: '-m 提供标签说明' },
+    { id: 'q4', prompt: 'v1.0.0 应指向哪里？', options: ['标签指向课程发布提交', '当前工作区', '任意远端'], answer: '标签指向课程发布提交' },
+    { id: 'q5', prompt: '已经发布的版本标签应怎样？', options: ['已发布标签不应随意移动', '每次提交都覆盖', '自动删除'], answer: '已发布标签不应随意移动' }
+  ],
+  A03: [
+    { id: 'q1', prompt: 'reflog 保存的核心事实是什么？', options: ['reflog 记录引用在本地的移动历史', '远端 PR 评论', '文件系统备份'], answer: 'reflog 记录引用在本地的移动历史' },
+    { id: 'q2', prompt: 'HEAD@{1} 表示什么？', options: ['HEAD@{1} 表示 HEAD 的上一个位置', 'HEAD 的第一个父提交', '远端 HEAD'], answer: 'HEAD@{1} 表示 HEAD 的上一个位置' },
+    { id: 'q3', prompt: '发现丢失提交后最安全的第一步是什么？', options: ['先创建恢复分支保留目标提交', '立即清理 reflog', '强制移动 main'], answer: '先创建恢复分支保留目标提交' },
+    { id: 'q4', prompt: 'reflog 会由远端共享吗？', options: ['reflog 不是远端共享历史', '会自动 push', '所有 clone 完全相同'], answer: 'reflog 不是远端共享历史' },
+    { id: 'q5', prompt: '为什么不能把 reflog 当永久存档？', options: ['过期或清理后条目可能消失', '它不记录提交', '它只能记录标签'], answer: '过期或清理后条目可能消失' }
+  ],
+  AC01: [
+    { id: 'q1', prompt: '挑战中应先处理什么？', options: ['先用 reflog 找回丢失提交', '先删除 WIP', '先移动主分支'], answer: '先用 reflog 找回丢失提交' },
+    { id: 'q2', prompt: '如何防止找回的对象再次不可达？', options: ['用分支固定恢复出的提交', '只记住短哈希', '清空 reflog'], answer: '用分支固定恢复出的提交' },
+    { id: 'q3', prompt: '切换 hotfix 前怎样保护当前修改？', options: ['stash 保护未完成工作', 'reset --hard', '提交到 main'], answer: 'stash 保护未完成工作' },
+    { id: 'q4', prompt: 'v1.1.0 应指向哪里？', options: ['附注标签指向恢复提交', '当前脏工作区', 'hotfix 分支'], answer: '附注标签指向恢复提交' },
+    { id: 'q5', prompt: '挑战结束时工作上下文怎样？', options: ['最终回到课程分支并恢复工作区', '停留在 hotfix', 'stash 保持未应用'], answer: '最终回到课程分支并恢复工作区' }
+  ],
+  P01: [
+    { id: 'q1', prompt: '误操作后为什么先创建恢复分支？', options: ['先固定丢失提交再移动 HEAD', '先清理 reflog', '先强推远端'], answer: '先固定丢失提交再移动 HEAD' },
+    { id: 'q2', prompt: '整合队友变化的安全顺序是什么？', options: ['fetch 后再合并远端事实', '直接覆盖远端', '先删除 main'], answer: 'fetch 后再合并远端事实' },
+    { id: 'q3', prompt: '项目中的 merge commit 表达什么？', options: ['合并提交连接本地功能与队友提交', '只保存工作区', '替换远端历史'], answer: '合并提交连接本地功能与队友提交' },
+    { id: 'q4', prompt: 'changes requested 应如何进入历史？', options: ['review 修复追加在合并结果之后', '改写队友提交', '移动版本标签'], answer: 'review 修复追加在合并结果之后' },
+    { id: 'q5', prompt: 'v2.0.0 应指向哪个事实？', options: ['版本标签指向最终已审查提交', '冲突中的提交', '初始基线'], answer: '版本标签指向最终已审查提交' }
   ]
 };
 
@@ -433,6 +496,91 @@ const commandGuides: Record<string, { intro: string; commands: Array<{ syntax: s
       { syntax: 'git commit -m "docs: address release checklist review"', input: 'commit -m "docs: address release checklist review"', explanation: '在同一个 head 上追加 review 修正。' },
       { syntax: 'git push origin issue/8-release-checklist', input: 'push origin issue/8-release-checklist', explanation: '更新 PR head；验收时模拟回应、resolve 与合并。' }
     ]
+  },
+  H01: {
+    intro: '历史查询读取提交对象和引用，不会修改仓库。用不同维度缩小候选范围，再检查精确补丁。',
+    commands: [
+      { syntax: 'git log --author=Lin', input: 'log --author=Lin --oneline', explanation: '只列出作者名匹配 Lin 的提交。' },
+      { syntax: 'git log -- pricing-rules.md', input: 'log --oneline -- pricing-rules.md', explanation: '只沿指定路径查看历史。' },
+      { syntax: 'git log -S"discount=15"', input: 'log -S"discount=15" --oneline', explanation: '查找增加或删除指定内容的提交。' },
+      { syntax: 'git show <提交>', input: 'show HEAD', explanation: '查看提交元数据与完整补丁。' },
+      { syntax: 'git blame -L 3,3 pricing-rules.md', input: 'blame -L 3,3 pricing-rules.md', explanation: '定位第三行最后一次修改的提交和作者。' }
+    ]
+  },
+  H02: {
+    intro: '先检查来源分支的单个修复，再把它的补丁精确复制到当前历史。',
+    commands: [
+      { syntax: 'git show fix/checkout-rounding', input: 'show fix/checkout-rounding', explanation: '确认来源提交只修改 checkout.ts。' },
+      { syntax: 'git cherry-pick fix/checkout-rounding', input: 'cherry-pick fix/checkout-rounding', explanation: '在当前分支创建补丁相同、父节点属于当前历史的新提交。' },
+      { syntax: 'git log --oneline --decorate -3', input: 'log --oneline --decorate -3', explanation: '核对当前分支的新提交和未移动的来源分支。' },
+      { syntax: 'git status', input: 'status', explanation: '确认摘取完成且工作区干净。' }
+    ]
+  },
+  H03: {
+    intro: 'autosquash 根据 fixup! 标题把修正移动到目标提交后并合入；课程提供受控 sequence editor，Git 仍执行真实交互式 rebase。',
+    commands: [
+      { syntax: 'git log --format="%h %s" --reverse refs/github-learning-lab/bases/H03..HEAD', input: 'log --format="%h %s" --reverse refs/github-learning-lab/bases/H03..HEAD', explanation: '先确认功能、文档、fixup 三次本地提交。' },
+      { syntax: 'git rebase -i --autosquash refs/github-learning-lab/bases/H03', input: 'rebase -i --autosquash refs/github-learning-lab/bases/H03', explanation: '把 fixup 合入功能提交，并保留文档提交在后。' },
+      { syntax: 'git log --oneline --reverse refs/github-learning-lab/bases/H03..HEAD', input: 'log --oneline --reverse refs/github-learning-lab/bases/H03..HEAD', explanation: '确认最终只剩两次职责清晰的提交。' }
+    ]
+  },
+  HC01: {
+    intro: '把历史检索、单提交摘取和 autosquash 组合起来，不引入阶段外命令。',
+    commands: [
+      { syntax: 'git show rescue/payment-null', input: 'show rescue/payment-null', explanation: '检查候选修复只包含 payment-null.ts。' },
+      { syntax: 'git cherry-pick rescue/payment-null', input: 'cherry-pick rescue/payment-null', explanation: '把空值修复复制到挑战分支。' },
+      { syntax: 'git rebase -i --autosquash refs/github-learning-lab/bases/HC01', input: 'rebase -i --autosquash refs/github-learning-lab/bases/HC01', explanation: '合并 fixup，同时保留功能、文档、修复顺序。' },
+      { syntax: 'git log --oneline --reverse refs/github-learning-lab/bases/HC01..HEAD', input: 'log --oneline --reverse refs/github-learning-lab/bases/HC01..HEAD', explanation: '核对最终三次线性提交。' }
+    ]
+  },
+  A01: {
+    intro: 'stash 是由 Git 对象保存的临时工作快照。本课连同未跟踪测试一起保存，完成分支往返后精确恢复。',
+    commands: [
+      { syntax: 'git stash push -u -m "wip: inventory filter"', input: 'stash push -u -m "wip: inventory filter"', explanation: '-u 包含未跟踪文件，-m 添加可识别说明。' },
+      { syntax: 'git switch hotfix/a01', input: 'switch hotfix/a01', explanation: '保存 WIP 后切换到紧急修复分支。' },
+      { syntax: 'git switch advanced/a01', input: 'switch advanced/a01', explanation: '处理完上下文后回到原任务分支。' },
+      { syntax: 'git stash pop', input: 'stash pop', explanation: '恢复最新 stash，成功后从列表删除。' },
+      { syntax: 'git stash list', input: 'stash list', explanation: '确认没有遗留课程 stash。' }
+    ]
+  },
+  A02: {
+    intro: '附注标签是独立的 tag 对象，保存 tagger、说明和目标对象，适合正式版本。',
+    commands: [
+      { syntax: 'git show refs/github-learning-lab/releases/A02', input: 'show refs/github-learning-lab/releases/A02', explanation: '打标签前确认精确发布提交。' },
+      { syntax: 'git tag -a v1.0.0 -m "Release 1.0.0" refs/github-learning-lab/releases/A02', input: 'tag -a v1.0.0 -m "Release 1.0.0" refs/github-learning-lab/releases/A02', explanation: '为指定发布提交创建附注标签。' },
+      { syntax: 'git show v1.0.0', input: 'show v1.0.0', explanation: '检查标签说明、tagger 和目标提交。' }
+    ]
+  },
+  A03: {
+    intro: 'reflog 记录本地引用移动。先观察候选位置，再创建分支把仍可达的丢失提交固定下来。',
+    commands: [
+      { syntax: 'git reflog', input: 'reflog', explanation: '查看 HEAD 最近移动及其选择器。' },
+      { syntax: 'git show HEAD@{1}', input: 'show HEAD@{1}', explanation: '确认上一个位置正是待恢复提交。' },
+      { syntax: 'git branch recovered/inventory HEAD@{1}', input: 'branch recovered/inventory HEAD@{1}', explanation: '创建新引用固定丢失提交，不移动当前 HEAD。' }
+    ]
+  },
+  AC01: {
+    intro: '先固定丢失提交，再保护并恢复 WIP，最后用附注标签标记恢复出的发布事实。',
+    commands: [
+      { syntax: 'git branch recovered/release-note HEAD@{1}', input: 'branch recovered/release-note HEAD@{1}', explanation: '先把丢失发布说明固定为分支。' },
+      { syntax: 'git stash push -u -m "wip: release plan"', input: 'stash push -u -m "wip: release plan"', explanation: '保存跟踪与未跟踪 WIP。' },
+      { syntax: 'git switch hotfix/ac01', input: 'switch hotfix/ac01', explanation: '在干净工作区切换紧急上下文。' },
+      { syntax: 'git switch advanced/ac01', input: 'switch advanced/ac01', explanation: '回到原课程分支。' },
+      { syntax: 'git stash pop', input: 'stash pop', explanation: '恢复并移除课程 stash。' },
+      { syntax: 'git tag -a v1.1.0 -m "Release 1.1.0" recovered/release-note', input: 'tag -a v1.1.0 -m "Release 1.1.0" recovered/release-note', explanation: '为找回的精确提交创建附注标签。' }
+    ]
+  },
+  P01: {
+    intro: '把本地对象、远端事实和任务元数据组织成一条证据链。顺序本身就是安全边界。',
+    commands: [
+      { syntax: 'git branch recovered/audit HEAD@{1}', input: 'branch recovered/audit HEAD@{1}', explanation: '在任何 HEAD 移动前固定丢失审计提交。' },
+      { syntax: 'git stash push -u -m "wip: P01 delivery"', input: 'stash push -u -m "wip: P01 delivery"', explanation: '保护三份未完成工作。' },
+      { syntax: 'git switch -c project/p01', input: 'switch -c project/p01', explanation: '从项目基线创建隔离任务分支。' },
+      { syntax: 'git fetch project-origin', input: 'fetch project-origin', explanation: '获取队友提交但不自动整合。' },
+      { syntax: 'git merge project-origin/main', input: 'merge project-origin/main', explanation: '连接本地功能和队友历史；release.md 会产生真实冲突。' },
+      { syntax: 'git push -u project-origin project/p01', input: 'push -u project-origin project/p01', explanation: '发布已落实 review 的任务分支。' },
+      { syntax: 'git tag -a v2.0.0 -m "Release 2.0.0" HEAD', input: 'tag -a v2.0.0 -m "Release 2.0.0" HEAD', explanation: '为最终已审查提交创建附注标签。' }
+    ]
   }
 };
 
@@ -590,6 +738,69 @@ const lessonDetails: Record<string, { situation: string; principle: string; obje
     objective: '独立完成 release-checklist.md 的初始提交和 review 修正，并把 PR #9 合入 upstream main。',
     target: 'Issue #8、PR #9 和 changes_requested 元数据精确；两次提交形成线性 head；fork 与 origin 指向修复提交；最终 merge 以挑战基线和修复 head 为双父节点，PR merged、Issue closed。',
     recovery: '挑战只恢复课程能证明拥有的准备、发布和平台状态；额外 refs、错误基线、未知提交、被篡改的 Issue/PR/Review 或外部 upstream 更新会停止处理。'
+  },
+  H01: {
+    situation: '价格规则经历多次修改，需要找出 enterprise 折扣上限由谁、在哪次提交中改为 15。',
+    principle: '历史查询读取提交对象和引用；组合作者、路径、内容和行来源能从不同角度缩小候选范围。',
+    objective: '用 log、show 和 blame 找到精确提交、作者和行来源，同时保持仓库完全不变。',
+    target: 'history/h01 的 HEAD、三次课程提交、课程引用、index 和工作区与开始时完全一致；答案至少 80%。',
+    recovery: '只读课程检测到任何引用、历史或文件变化都会停止，避免用 reset 掩盖课程外操作。'
+  },
+  H02: {
+    situation: '结算舍入修复已在 fix/checkout-rounding 上验证，但当前发布线只需要这一项修复。',
+    principle: 'cherry-pick 复制补丁与提交信息，在当前父节点上创建新提交；它不是移动来源提交，也不是合并整个分支。',
+    objective: '检查来源补丁后，只把 fix/checkout-rounding 摘取到 history/h02。',
+    target: 'history/h02 相对课程基线恰好新增 fix: round checkout totals；只修改 checkout.ts，来源分支不移动，工作区干净。',
+    recovery: '只有当前历史至多包含课程声明的单个 checkout.ts 补丁时才能恢复；额外提交、路径或来源分支移动会阻止重试。'
+  },
+  H03: {
+    situation: '本地发票功能历史包含一个晚到的 fixup，需要在发布前整理成两次可审查提交。',
+    principle: 'autosquash 根据 fixup! 标题定位目标；交互式 rebase 会改写提交对象，因此只能用于尚未共享的本地历史。',
+    objective: '用受控的真实交互式 rebase 把 fixup 合入功能提交，并让文档提交保持第二。',
+    target: 'history/h03 相对课程基线恰好两次提交：feat: add invoice formatter 只形成最终 invoice.ts，docs: explain invoice formatter 只形成 invoice.md；blob、mode、父链精确且工作区干净。',
+    recovery: '检测到 rebase 中间态、额外提交或课程外路径时停止自动恢复，保留现场供人工判断。'
+  },
+  HC01: {
+    situation: '发布分支既有待合并的 fixup，又缺少 rescue/payment-null 上的独立空值修复。',
+    principle: '把检索、摘取与整理串成可验证历史：先证明候选补丁正确，再复制补丁，最后只改写尚未共享的本地提交。',
+    objective: '摘取空值修复并完成 autosquash，形成三次职责明确的线性提交。',
+    target: 'history/hc01 最终依次为功能、文档、空值修复；最后一次只包含 payment-null.ts，来源分支不移动，文件内容与 mode 精确，工作区干净。',
+    recovery: '挑战检测到未知路径、来源分支移动、额外提交或 rebase 中间态时停止，禁止用 reset 覆盖无法证明属于课程的状态。'
+  },
+  A01: {
+    situation: 'inventory filter 尚未完成，但需要暂时切到修改同一文件的 hotfix。',
+    principle: 'stash 是由 Git 对象保存的临时工作快照；保存后工作区可切换，恢复时仍可能与当前内容冲突。',
+    objective: '保存 inventory.ts 与未跟踪 inventory.test.ts，完成分支往返后恢复原字节。',
+    target: '回到 advanced/a01；inventory.ts 与 inventory.test.ts 精确恢复，stash 为空，HEAD 不移动，reflog 证明访问并返回 hotfix/a01。',
+    recovery: '额外 stash、未知路径、分支移动或提交都会阻止自动恢复，避免覆盖真实 WIP。'
+  },
+  A02: {
+    situation: '稳定发布提交已经确定，需要创建可携带说明和 tagger 信息的 v1.0.0。',
+    principle: '附注标签是独立的 tag 对象；轻量标签只是直接指向对象的引用。',
+    objective: '为课程发布引用指向的提交创建 annotated tag v1.0.0。',
+    target: 'v1.0.0 必须是 tag 对象，说明为 Release 1.0.0，目标、tagger 与课程引用精确；HEAD 和工作区不变。',
+    recovery: '同名未知标签绝不覆盖；只有标签不存在或完全精确时才允许重试。'
+  },
+  A03: {
+    situation: '一次 hard reset 让 inventory 修复离开当前分支，但提交对象仍可从本地 reflog 找到。',
+    principle: 'reflog 记录本地引用移动；创建恢复分支能让候选提交重新拥有稳定引用。',
+    objective: '检查 HEAD 的上一个位置，并创建 recovered/inventory 指向丢失提交。',
+    target: 'advanced/a03 与工作区保持不变；recovered/inventory 精确指向课程丢失提交，提交父链、标题、文件和内容均精确。',
+    recovery: 'reflog 可能过期且不随远端共享；发现候选不符时停止，不移动现有分支。'
+  },
+  AC01: {
+    situation: '发布说明提交被 reset 丢失，同时 release plan 仍有未完成修改，还需要短暂切换 hotfix。',
+    principle: '先固定丢失提交，再保护并恢复 WIP；分支、stash 和标签分别解决可达性、上下文切换和版本标记。',
+    objective: '组合 reflog 恢复、stash 往返和附注标签，且不丢失任何工作。',
+    target: 'recovered/release-note 与 v1.1.0 指向同一丢失提交；回到 advanced/ac01，WIP 原字节恢复、stash 为空且 hotfix 往返可证。',
+    recovery: '任何未知分支、标签、stash、路径或引用移动都应保留现场并停止自动覆盖。'
+  },
+  P01: {
+    situation: '交付任务同时存在本地 WIP、刚丢失的审计提交、队友远端更新、内容冲突和 changes-requested review。',
+    principle: '完整协作不是命令清单，而是把本地对象、远端事实和任务元数据组织成一条证据链。',
+    objective: '只复用已学命令，完成恢复、隔离开发、同步、冲突解决、review 修复、发布与版本标记。',
+    target: 'project/p01 形成精确功能、双父 merge 与 review 修复；recovered/audit、project-origin 两条引用、v2.0.0、任务元数据及工作区全部一致。',
+    recovery: '未完成 merge、远端竞争、未知同名引用、额外 stash 或课程外文件都会阻止自动覆盖并保留现场。'
   }
 };
 

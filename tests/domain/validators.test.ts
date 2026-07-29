@@ -700,4 +700,148 @@ describe('remote collaboration validators', () => {
     expect(validate!({ ...state, review: { ...state.review, state: 'approved' } }).passed).toBe(false);
     expect(validate!({ ...state, localUpstreamMain: merged }).passed).toBe(false);
   });
+
+  it('requires H01 to preserve the exact read-only history state', () => {
+    const state = {
+      branch: 'history/h01', head: '3'.repeat(40),
+      files: [] as Array<{ path: string; index: string; worktree: string }>,
+      expectedHead: '3'.repeat(40), refsExact: true, historyExact: true
+    };
+    const validate = (validators as unknown as {
+      validateH01?: (value: typeof state) => { passed: boolean }
+    }).validateH01;
+
+    expect(validate).toBeTypeOf('function');
+    expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, head: '4'.repeat(40) }).passed).toBe(false);
+    expect(validate!({ ...state, files: [{ path: 'pricing-rules.md', index: 'unchanged', worktree: 'modified' }] }).passed).toBe(false);
+    expect(validate!({ ...state, historyExact: false }).passed).toBe(false);
+  });
+
+  it('requires H02 to copy exactly one source patch without moving its source branch', () => {
+    const baseline = '4'.repeat(40);
+    const source = '5'.repeat(40);
+    const picked = '6'.repeat(40);
+    const state = {
+      branch: 'history/h02', head: picked, files: [], baselineHead: baseline,
+      sourceHead: source, currentSourceHead: source, baselineIsParent: true,
+      commits: [{ parent: baseline, message: 'fix: round checkout totals', files: ['checkout.ts'], contentMatches: true }],
+      refsExact: true
+    };
+    const validate = (validators as unknown as {
+      validateH02?: (value: typeof state) => { passed: boolean }
+    }).validateH02;
+
+    expect(validate).toBeTypeOf('function');
+    expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, currentSourceHead: picked }).passed).toBe(false);
+    expect(validate!({ ...state, commits: [...state.commits, state.commits[0]!] }).passed).toBe(false);
+    expect(validate!({ ...state, commits: [{ ...state.commits[0]!, contentMatches: false }] }).passed).toBe(false);
+  });
+
+  it('requires H03 to autosquash the fixup into two exact local commits', () => {
+    const baseline = '7'.repeat(40);
+    const feature = '8'.repeat(40);
+    const docs = '9'.repeat(40);
+    const state = {
+      branch: 'history/h03', head: docs, files: [], baselineHead: baseline,
+      linearHistory: true, commits: [
+        { parent: baseline, message: 'feat: add invoice formatter', files: ['invoice.ts'], contentMatches: true },
+        { parent: feature, message: 'docs: explain invoice formatter', files: ['invoice.md'], contentMatches: true }
+      ], refsExact: true
+    };
+    const validate = (validators as unknown as { validateH03?: (value: typeof state) => { passed: boolean } }).validateH03;
+    expect(validate).toBeTypeOf('function');
+    expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, commits: [...state.commits].reverse() }).passed).toBe(false);
+    expect(validate!({ ...state, commits: [...state.commits, state.commits[0]!] }).passed).toBe(false);
+  });
+
+  it('requires HC01 to keep the source fix while producing three reviewable commits', () => {
+    const baseline = 'a'.repeat(40);
+    const source = 'b'.repeat(40);
+    const feature = 'c'.repeat(40);
+    const docs = 'd'.repeat(40);
+    const fix = 'e'.repeat(40);
+    const state = {
+      branch: 'history/hc01', head: fix, files: [], baselineHead: baseline,
+      sourceHead: source, currentSourceHead: source, refsExact: true, linearHistory: true,
+      commits: [
+        { parent: baseline, message: 'feat: add payment formatter', files: ['payment.ts'], contentMatches: true },
+        { parent: feature, message: 'docs: explain payment formatter', files: ['payment.md'], contentMatches: true },
+        { parent: docs, message: 'fix: handle null payments', files: ['payment-null.ts'], contentMatches: true }
+      ]
+    };
+    const validate = (validators as unknown as { validateHC01?: (value: typeof state) => { passed: boolean } }).validateHC01;
+    expect(validate).toBeTypeOf('function');
+    expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, currentSourceHead: fix }).passed).toBe(false);
+    expect(validate!({ ...state, commits: state.commits.slice(0, 2) }).passed).toBe(false);
+  });
+
+  it('requires A01 to restore the exact WIP after a proven branch round trip', () => {
+    const base = 'f'.repeat(40);
+    const state = {
+      branch: 'advanced/a01', head: base, files: [
+        { path: 'inventory.test.ts', index: 'untracked', worktree: 'untracked' },
+        { path: 'inventory.ts', index: 'unchanged', worktree: 'modified' }
+      ], baselineHead: base, contentMatches: true, stashEntries: [] as string[], visitedHotfix: true, refsExact: true
+    };
+    const validate = (validators as unknown as { validateA01?: (value: typeof state) => { passed: boolean } }).validateA01;
+    expect(validate).toBeTypeOf('function');
+    expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, stashEntries: ['stash@{0}'] }).passed).toBe(false);
+    expect(validate!({ ...state, visitedHotfix: false }).passed).toBe(false);
+  });
+
+  it('requires A02 to create one exact annotated release tag', () => {
+    const release = '1'.repeat(40);
+    const state = {
+      branch: 'advanced/a02', head: release, files: [], releaseHead: release,
+      tagName: 'v1.0.0', tagObjectType: 'tag', tagTarget: release,
+      tagMessage: 'Release 1.0.0\n', taggerExact: true, refsExact: true, extraCourseTags: []
+    };
+    const validate = (validators as unknown as { validateA02?: (value: typeof state) => { passed: boolean } }).validateA02;
+    expect(validate).toBeTypeOf('function');
+    expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, tagObjectType: 'commit' }).passed).toBe(false);
+    expect(validate!({ ...state, tagTarget: '2'.repeat(40) }).passed).toBe(false);
+  });
+
+  it('requires A03 to restore reachability without moving the current branch', () => {
+    const base = '2'.repeat(40), lost = '3'.repeat(40);
+    const state = { branch: 'advanced/a03', head: base, files: [], baselineHead: base, lostHead: lost,
+      recoveredHead: lost, lostCommitExact: true, refsExact: true };
+    const validate = (validators as unknown as { validateA03?: (value: typeof state) => { passed: boolean } }).validateA03;
+    expect(validate).toBeTypeOf('function'); expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, head: lost }).passed).toBe(false);
+    expect(validate!({ ...state, recoveredHead: base }).passed).toBe(false);
+  });
+
+  it('requires AC01 to restore WIP, lost history, and one exact annotated tag', () => {
+    const base = '4'.repeat(40), lost = '5'.repeat(40);
+    const state = { branch: 'advanced/ac01', head: base, files: [
+      { path: 'release-plan.test.ts', index: 'untracked', worktree: 'untracked' },
+      { path: 'release-plan.ts', index: 'unchanged', worktree: 'modified' }
+    ], baselineHead: base, lostHead: lost,
+      recoveredHead: lost, wipMatches: true, stashEntries: [] as string[], visitedHotfix: true,
+      tagObjectType: 'tag', tagTarget: lost, tagMessage: 'Release 1.1.0\n', refsExact: true };
+    const validate = (validators as unknown as { validateAC01?: (value: typeof state) => { passed: boolean } }).validateAC01;
+    expect(validate).toBeTypeOf('function'); expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, stashEntries: ['stash@{0}'] }).passed).toBe(false);
+    expect(validate!({ ...state, tagTarget: base }).passed).toBe(false);
+  });
+
+  it('requires P01 to align the recovered object, exact graph, remote task, metadata, and tag', () => {
+    const base = '6'.repeat(40), lost = '7'.repeat(40), teammate = '8'.repeat(40), feature = '9'.repeat(40);
+    const merge = 'a'.repeat(40), final = 'b'.repeat(40);
+    const state = { branch: 'project/p01', head: final, files: [], baselineHead: base, lostHead: lost, teammateHead: teammate,
+      featureHead: feature, mergeHead: merge, finalHead: final, recoveredHead: lost,
+      remoteMainHead: teammate, remoteTaskHead: final, commitsExact: true, refsExact: true, metadataExact: true,
+      stashEntries: [] as string[], tagObjectType: 'tag', tagTarget: final, tagMessage: 'Release 2.0.0\n' };
+    const validate = (validators as unknown as { validateP01?: (value: typeof state) => { passed: boolean } }).validateP01;
+    expect(validate).toBeTypeOf('function'); expect(validate!(state).passed).toBe(true);
+    expect(validate!({ ...state, remoteTaskHead: merge }).passed).toBe(false);
+    expect(validate!({ ...state, metadataExact: false }).passed).toBe(false);
+  });
 });

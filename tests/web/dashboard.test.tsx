@@ -257,10 +257,19 @@ describe('dashboard', () => {
     ['GH03', 'Issue 驱动开发', 'Issue 把模糊需求变成可讨论、可验收的工作单元', 'git switch --no-track -c issue/3-fork-sync upstream/main', '#3'],
     ['GH04', '创建 Pull Request', 'PR 是把已发布 head 请求合入明确 base 的平台对象', 'git push -u origin issue/3-fork-sync', 'Closes #3'],
     ['GH05', 'Review、修改与合并', 'Review 是针对当前 PR head 的可追踪反馈', 'git push origin issue/3-fork-sync', 'changes_requested'],
-    ['GHC01', 'GitHub 协作挑战', '把需求、提交、审查与合并组织成同一条证据链', 'git fetch upstream', 'release-checklist.md']
+    ['GHC01', 'GitHub 协作挑战', '把需求、提交、审查与合并组织成同一条证据链', 'git fetch upstream', 'release-checklist.md'],
+    ['H01', '定位历史变化', '历史查询读取提交对象和引用', 'git log --author=Lin', 'pricing-rules.md'],
+    ['H02', '摘取指定提交', 'cherry-pick 复制补丁', 'git cherry-pick fix/checkout-rounding', 'checkout.ts'],
+    ['H03', '整理本地提交', 'autosquash 根据 fixup! 标题', 'git rebase -i --autosquash refs/github-learning-lab/bases/H03', 'invoice.ts'],
+    ['HC01', '历史整理挑战', '把检索、摘取与整理串成可验证历史', 'git cherry-pick rescue/payment-null', 'payment-null.ts'],
+    ['A01', '临时保存工作', 'stash 是由 Git 对象保存的临时工作快照', 'git stash push -u -m "wip: inventory filter"', 'inventory.test.ts'],
+    ['A02', '标记版本', '附注标签是独立的 tag 对象', 'git tag -a v1.0.0 -m "Release 1.0.0" refs/github-learning-lab/releases/A02', 'v1.0.0'],
+    ['A03', '使用 reflog 恢复', 'reflog 记录本地引用移动', 'git branch recovered/inventory HEAD@{1}', 'recovered/inventory'],
+    ['AC01', '高级操作挑战', '先固定丢失提交，再保护并恢复 WIP', 'git branch recovered/release-note HEAD@{1}', 'v1.1.0'],
+    ['P01', '完整协作项目', '把本地对象、远端事实和任务元数据组织成一条证据链', 'git fetch project-origin', 'v2.0.0']
   ])('shows the exact %s learning contract', (id, title, principle, command, evidence) => {
     render(<Dashboard repository="D:\Practice" courses={[
-      { id, title, summary: '分支学习', status: 'active', kind: ['BRC01', 'RECC01'].includes(id) ? 'challenge' : 'operation' }
+      { id, title, summary: '分支学习', status: 'active', kind: ['BRC01', 'RECC01', 'AC01', 'P01'].includes(id) ? 'challenge' : 'operation' }
     ]} snapshot={{ branch: 'main', head: 'abc', files: [] }} />);
 
     const lesson = screen.getByRole('main');
@@ -292,7 +301,16 @@ describe('dashboard', () => {
     ['GH03', 'Issue 驱动开发', '引用 #3 会建立关联，但不会单独关闭 open Issue', 'git commit -m "docs: add fork sync guide (#3)"'],
     ['GH04', '创建 Pull Request', '创建 PR 不会立即移动 base 分支或关闭 Issue', 'git push -u origin issue/3-fork-sync'],
     ['GH05', 'Review、修改与合并', '修复应追加到同一个 head 分支', 'git push origin issue/3-fork-sync'],
-    ['GHC01', 'GitHub 协作挑战', '把需求、提交、审查与合并组织成同一条证据链', 'git push origin issue/8-release-checklist']
+    ['GHC01', 'GitHub 协作挑战', '把需求、提交、审查与合并组织成同一条证据链', 'git push origin issue/8-release-checklist'],
+    ['H01', '定位历史变化', '历史查询不会移动分支或修改文件', 'git blame -L 3,3 pricing-rules.md'],
+    ['H02', '摘取指定提交', 'cherry-pick 复制的是补丁与提交信息', 'git cherry-pick fix/checkout-rounding'],
+    ['H03', '整理本地提交', '交互式 rebase 会改写提交对象', 'git rebase -i --autosquash refs/github-learning-lab/bases/H03'],
+    ['HC01', '历史整理挑战', '先定位正确修复，再整理本地历史', 'git rebase -i --autosquash refs/github-learning-lab/bases/HC01'],
+    ['A01', '临时保存工作', 'stash 保存的是工作区与 index 的临时快照', 'git stash pop'],
+    ['A02', '标记版本', '附注标签本身是一个 Git 对象', 'git show v1.0.0'],
+    ['A03', '使用 reflog 恢复', 'reflog 是本地引用移动日志', 'git branch recovered/inventory HEAD@{1}'],
+    ['AC01', '高级操作挑战', '先找回提交，再恢复工作上下文', 'git tag -a v1.1.0'],
+    ['P01', '完整协作项目', '完整协作不是命令清单', 'git push -u project-origin project/p01']
   ])('renders %s as a detailed read-only review', (id, title, principle, exampleCommand) => {
     render(<Dashboard repository="D:\Practice" courses={[
       { id, title, summary: '分支知识', status: 'passed', kind: id === 'RECC01' ? 'challenge' : 'operation' }

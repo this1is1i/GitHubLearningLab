@@ -11,6 +11,9 @@ describe('course command policy', () => {
     'git status && whoami',
     'git -C ../other status',
     'git add C:\\outside.txt',
+    'git log --output=../outside.txt',
+    'git show --output=C:\\outside.txt HEAD',
+    'git blame --contents=../outside.txt lesson.md',
     'git push origin main',
     'node script.js'
   ])('rejects unsafe or disallowed input: %s', (command) => {

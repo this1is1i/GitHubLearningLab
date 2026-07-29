@@ -537,6 +537,178 @@ const reviews: Record<string, ReviewContent> = {
       { command: 'git commit -m "docs: address release checklist review"\ngit push origin issue/8-release-checklist', output: 'issue/8-release-checklist -> issue/8-release-checklist', explanation: '已有 PR 自动纳入修复提交，讨论仍属于同一证据链。' },
       { command: 'Merge PR #9', output: 'PR #9 merged\nIssue #8 closed', explanation: '真实 merge commit 和模拟平台结果同时满足挑战验收。' }
     ] }
+  },
+  H01: {
+    title: '从多个维度定位历史变化',
+    principle: '历史查询不会移动分支或修改文件；作者、路径、内容和行来源是四种互补的检索维度。',
+    sections: [
+      { title: '先缩小候选范围', commands: [
+        { command: 'git log --author=Lin', description: '按作者名称或邮箱筛选提交。' },
+        { command: 'git log -- pricing-rules.md', description: '只显示影响指定路径的提交；`--` 用于分隔修订范围与路径。' },
+        { command: 'git log -S"discount=15"', description: '查找让指定字符串出现次数发生变化的提交。' }
+      ] },
+      { title: '再检查对象事实', commands: [
+        { command: 'git show <提交>', description: '读取提交作者、标题、父节点和补丁。' },
+        { command: 'git blame -L 3,3 pricing-rules.md', description: '只查看第三行最后一次由哪个提交修改。' }
+      ] },
+      { title: '适用边界', paragraphs: ['log、show 和 blame 都是只读命令，适合调查“何时、谁、为什么改变”；它们不会恢复文件，也不会证明某个改动已经发布到远端。'] }
+    ],
+    example: { context: '企业折扣上限现在是 15，需要确认这行由谁在哪次提交修改。', steps: [
+      { command: 'git log -S"discount=15" --oneline', output: '8c21d4a fix: cap enterprise discount', explanation: '示例短哈希会变化；唯一候选提交改变了 discount=15 这段内容的出现次数。' },
+      { command: 'git show --stat 8c21d4a', output: 'commit 8c21d4a\nAuthor: Lin <lin@example.invalid>\n\n    fix: cap enterprise discount\n\n pricing-rules.md | 2 +-', explanation: '提交作者为 Lin，且补丁只触及 pricing-rules.md；哈希不是固定答案。' },
+      { command: 'git blame -L 3,3 pricing-rules.md', output: '8c21d4a (Lin 2026-07-28 3) plan=enterprise discount=15', explanation: '第三行归属同一个提交和作者；日期、哈希与列宽会因环境变化。' }
+    ] }
+  },
+  H02: {
+    title: '只摘取另一个分支中的单个修复',
+    principle: 'cherry-pick 复制的是补丁与提交信息，并在当前父节点上创建新提交；来源分支和来源提交都不会移动。',
+    sections: [
+      { title: '适合与不适合', paragraphs: ['只需要另一条历史中的一个独立修复时使用 cherry-pick；需要保留整个分支的协作关系时应考虑 merge，而不是逐个摘取。'] },
+      { title: '关键用法', commands: [
+        { command: 'git show fix/checkout-rounding', description: '摘取前检查来源提交的文件集合和补丁。' },
+        { command: 'git cherry-pick fix/checkout-rounding', description: '把命名分支顶端提交应用到当前分支。' },
+        { command: 'git cherry-pick --continue', description: '解决冲突并暂存后继续。' },
+        { command: 'git cherry-pick --abort', description: '放弃未完成的摘取并回到开始前状态。' }
+      ] },
+      { title: '对象关系', paragraphs: ['新提交通常保留来源标题和补丁，但父节点属于当前分支，因此提交 ID 与来源提交不同。'] }
+    ],
+    example: { context: 'fix/checkout-rounding 已验证，发布分支只需要这个 checkout.ts 修复。', steps: [
+      { command: 'git show --stat fix/checkout-rounding', output: 'commit 52ab991\n\n    fix: round checkout totals\n\n checkout.ts | 2 +-', explanation: '先确认候选提交标题正确并且只修改 checkout.ts；示例哈希会变化。' },
+      { command: 'git cherry-pick fix/checkout-rounding', output: '[history/h02 71c2e84] fix: round checkout totals\n 1 file changed, 1 insertion(+), 1 deletion(-)', explanation: '当前分支得到一个新提交；短哈希与来源不同，因为父节点不同。' },
+      { command: 'git log --oneline --decorate -2', output: '71c2e84 (HEAD -> history/h02) fix: round checkout totals\na91de20 course baseline', explanation: 'history/h02 前移到新提交；fix/checkout-rounding 仍指向原来源提交。' },
+      { command: 'git status --short', output: '（无输出）', explanation: '摘取已完整结束，index 与工作区都没有未提交变化。' }
+    ] }
+  },
+  H03: {
+    title: '发布前整理本地提交',
+    principle: '交互式 rebase 会改写提交对象；autosquash 根据 fixup! 标题把修正移动到目标提交后并合入。',
+    sections: [
+      { title: '受控交互的含义', paragraphs: ['课程让 Git 真实生成 rebase todo，并由受控 sequence editor 接受 autosquash 排序。实际终端中可在编辑器里使用 pick、reword、squash 和 fixup。'] },
+      { title: '关键命令', commands: [
+        { command: 'git commit --fixup <目标提交>', description: '创建能被 autosquash 精确匹配的 fixup! 提交。' },
+        { command: 'git rebase -i --autosquash <基线>', description: '生成、调整并执行交互式 todo。' },
+        { command: 'git rebase --continue', description: '解决冲突并暂存后继续。' },
+        { command: 'git rebase --abort', description: '中止并恢复到 rebase 开始前。' }
+      ] },
+      { title: '共享边界', paragraphs: ['只整理尚未发布、无人基于其开发的本地历史；公共提交应通过新提交修正。'] }
+    ],
+    example: { context: '发票功能、文档和一个晚到的 fixup 需要整理为两次提交。', steps: [
+      { command: 'git log --oneline --reverse refs/github-learning-lab/bases/H03..HEAD', output: '31ac720 feat: add invoice formatter\n78bc912 docs: explain invoice formatter\n90de441 fixup! feat: add invoice formatter', explanation: 'fixup 当前排在文档之后，但标题已经指明目标功能提交。' },
+      { command: 'git rebase -i --autosquash refs/github-learning-lab/bases/H03', output: 'Successfully rebased and updated refs/heads/history/h03.', explanation: 'Git 把 fixup 移到功能提交后并合入；示例哈希随后都会改变。' },
+      { command: 'git log --oneline --reverse refs/github-learning-lab/bases/H03..HEAD', output: '44bd901 feat: add invoice formatter\n65ca118 docs: explain invoice formatter', explanation: '最终只有两次职责清晰的提交，文档仍位于功能之后。' }
+    ] }
+  },
+  HC01: {
+    title: '定位、摘取并整理可审查历史',
+    principle: '先定位正确修复，再整理本地历史；每一步都应保留来源引用并缩小变更范围。',
+    sections: [
+      { title: '挑战顺序', commands: [
+        { command: 'git show rescue/payment-null', description: '证明候选提交只包含空值修复。' },
+        { command: 'git cherry-pick rescue/payment-null', description: '复制修复补丁，来源分支保持不变。' },
+        { command: 'git rebase -i --autosquash refs/github-learning-lab/bases/HC01', description: '只合并匹配的 fixup，保持其他职责顺序。' }
+      ] },
+      { title: '最终证据', paragraphs: ['最终历史必须是功能、文档、空值修复三次线性提交；工作区干净，rescue/payment-null 仍指向来源提交。'] }
+    ],
+    example: { context: '支付发布线同时存在格式化 fixup 和独立空值修复。', steps: [
+      { command: 'git show --stat rescue/payment-null', output: 'fix: handle null payments\n\n payment-null.ts | 1 +', explanation: '候选提交职责单一，可以安全摘取。' },
+      { command: 'git cherry-pick rescue/payment-null', output: '[history/hc01 7ab201f] fix: handle null payments', explanation: '当前分支新增修复，来源分支没有移动。' },
+      { command: 'git rebase -i --autosquash refs/github-learning-lab/bases/HC01', output: 'Successfully rebased and updated refs/heads/history/hc01.', explanation: 'fixup 被合入功能提交，独立修复仍保留。' },
+      { command: 'git log --oneline --reverse refs/github-learning-lab/bases/HC01..HEAD', output: 'feat: add payment formatter\ndocs: explain payment formatter\nfix: handle null payments', explanation: '三次提交按依赖和职责排列，适合审查。' }
+    ] }
+  },
+  A01: {
+    title: '在任务切换前保存和恢复 WIP',
+    principle: 'stash 保存的是工作区与 index 的临时快照；它让分支切换变得安全，但不是长期提交历史。',
+    sections: [
+      { title: '常用形式', commands: [
+        { command: 'git stash push -u -m "说明"', description: '-u 包含未跟踪文件，-m 让多条 stash 可辨认。' },
+        { command: 'git stash list', description: '按最新优先列出 stash。' },
+        { command: 'git stash show -p', description: '恢复前检查最新 stash 的补丁。' },
+        { command: 'git stash pop', description: '应用并在成功后删除 stash；冲突时需人工处理。' }
+      ] },
+      { title: '适用边界', paragraphs: ['短期切换上下文时使用；需要协作、审查或长期保留时应创建提交。'] }
+    ],
+    example: { context: '未完成 inventory filter 时需要临时检查 hotfix。', steps: [
+      { command: 'git stash push -u -m "wip: inventory filter"', output: 'Saved working directory and index state On advanced/a01: wip: inventory filter', explanation: '跟踪修改和未跟踪测试都进入 stash，工作区恢复干净。' },
+      { command: 'git switch hotfix/a01\ngit switch advanced/a01', output: "Switched to branch 'hotfix/a01'\nSwitched to branch 'advanced/a01'", explanation: '干净状态允许安全往返，两个分支引用都没有被提交移动。' },
+      { command: 'git stash pop', output: 'On branch advanced/a01\nChanges not staged for commit:\n  modified: inventory.ts\nUntracked files:\n  inventory.test.ts', explanation: '两份 WIP 回到原分支；成功 pop 同时移除对应 stash。' }
+    ] }
+  },
+  A02: {
+    title: '用附注标签标记不可变版本',
+    principle: '附注标签本身是一个 Git 对象，保存 tagger、时间、说明和目标；轻量标签只是一个直接引用。',
+    sections: [
+      { title: '关键参数', commands: [
+        { command: 'git tag v1.0.0 <提交>', description: '创建轻量标签，不产生 tag 对象。' },
+        { command: 'git tag -a v1.0.0 -m "Release 1.0.0" <提交>', description: '创建带说明的附注标签。' },
+        { command: 'git show v1.0.0', description: '同时查看标签元数据和目标提交。' }
+      ] },
+      { title: '发布边界', paragraphs: ['标签名应指向经过验证的精确提交；已发布标签不应随意移动，否则不同使用者会看到互相矛盾的版本事实。'] }
+    ],
+    example: { context: '发布提交已经验证，需要标记 v1.0.0。', steps: [
+      { command: 'git tag -a v1.0.0 -m "Release 1.0.0" refs/github-learning-lab/releases/A02', output: '（无输出）', explanation: '成功创建标签通常静默；目标是明确课程发布引用，而不是偶然的当前 HEAD。' },
+      { command: 'git show v1.0.0', output: 'tag v1.0.0\nTagger: Test <test@example.invalid>\n\nRelease 1.0.0\n\ncommit 7ac21f3', explanation: '先显示 tag 对象，再显示目标提交；tagger 和哈希因环境变化。' }
+    ] }
+  },
+  A03: {
+    title: '用 reflog 固定丢失提交',
+    principle: 'reflog 是本地引用移动日志；它能定位刚刚离开分支的提交，但恢复前必须检查候选对象。',
+    sections: [
+      { title: '恢复路径', commands: [
+        { command: 'git reflog', description: '查看 HEAD 的移动记录和 HEAD@{n} 选择器。' },
+        { command: 'git show HEAD@{1}', description: '验证候选提交的标题、补丁和文件。' },
+        { command: 'git branch recovered/inventory HEAD@{1}', description: '新增稳定引用，不移动当前分支。' }
+      ] },
+      { title: '边界', paragraphs: ['reflog 只属于本地仓库，条目可能过期或被清理；它不是协作备份，也不能替代已发布的远端引用。'] }
+    ],
+    example: { context: 'hard reset 后 inventory 修复不再位于当前分支。', steps: [
+      { command: 'git reflog', output: '61a91d2 HEAD@{0}: reset: moving to baseline\n7b9c2aa HEAD@{1}: commit: fix: restore inventory cache', explanation: 'HEAD@{1} 是 reset 前的位置；哈希会因仓库而异。' },
+      { command: 'git show HEAD@{1}', output: 'fix: restore inventory cache\n\n inventory-recovery.md | 3 +++', explanation: '先证明候选提交的职责与路径正确。' },
+      { command: 'git branch recovered/inventory HEAD@{1}', output: '（无输出）', explanation: '成功时静默；新分支让提交保持可达，当前 advanced/a03 不移动。' }
+    ] }
+  },
+  AC01: {
+    title: '高级操作挑战：恢复提交与工作上下文',
+    principle: '先找回提交，再恢复工作上下文；分支固定对象，stash 保护 WIP，附注标签记录发布事实。',
+    sections: [
+      { title: '操作顺序', commands: [
+        { command: 'git branch recovered/release-note HEAD@{1}', description: '先固定丢失发布说明。' },
+        { command: 'git stash push -u -m "wip: release plan"', description: '连同未跟踪测试保存当前 WIP。' },
+        { command: 'git switch hotfix/ac01', description: '切换紧急上下文。' },
+        { command: 'git switch advanced/ac01 && git stash pop', description: '回到原分支并恢复工作区。' },
+        { command: 'git tag -a v1.1.0 -m "Release 1.1.0" recovered/release-note', description: '为恢复出的精确提交创建附注标签。' }
+      ] },
+      { title: '验收证据', paragraphs: ['恢复分支与 v1.1.0 指向同一提交；当前分支和 HEAD 不变；两份 WIP 原字节恢复；stash 为空且 reflog 证明完成 hotfix 往返。'] }
+    ],
+    example: { context: '发布说明刚被 reset 丢失，release plan 仍有未完成修改。', steps: [
+      { command: 'git branch recovered/release-note HEAD@{1}', output: '（无输出）', explanation: '先解决提交可达性，避免后续 HEAD 移动改变 reflog 选择器含义。' },
+      { command: 'git stash push -u -m "wip: release plan"', output: 'Saved working directory and index state On advanced/ac01: wip: release plan', explanation: '跟踪修改与未跟踪测试被一起保护。' },
+      { command: 'git switch hotfix/ac01\ngit switch advanced/ac01\ngit stash pop', output: "Switched to branch 'hotfix/ac01'\nSwitched to branch 'advanced/ac01'\nDropped refs/stash@{0}", explanation: '完成上下文往返并把 WIP 恢复到原课程分支。' },
+      { command: 'git tag -a v1.1.0 -m "Release 1.1.0" recovered/release-note', output: '（无输出）', explanation: '标签对象保存说明并指向已固定的恢复提交。' }
+    ] }
+  },
+  P01: {
+    title: '完整协作项目：建立端到端证据链',
+    principle: '完整协作不是命令清单；每一步都要保护已有事实，并为下一步建立可验证前提。',
+    sections: [
+      { title: '决策顺序', commands: [
+        { command: 'git branch recovered/audit HEAD@{1}', description: '先固定即将失去的本地对象。' },
+        { command: 'git stash push -u -m "wip: P01 delivery"', description: '保护工作区后再创建任务分支。' },
+        { command: 'git fetch project-origin', description: '先读取远端事实，再决定如何整合。' },
+        { command: 'git merge project-origin/main', description: '用双父提交明确连接双方历史。' },
+        { command: 'git push -u project-origin project/p01', description: '只发布已经落实 review 的精确任务分支。' },
+        { command: 'git tag -a v2.0.0 -m "Release 2.0.0" HEAD', description: '最终标签指向已审查、已发布的提交。' }
+      ] },
+      { title: '完成证据', paragraphs: ['最终图必须同时证明恢复分支、功能提交、队友提交、双父 merge、review 修复、远端任务引用和附注标签；工作区与 stash 必须干净。'] },
+      { title: '失败边界', paragraphs: ['冲突不是失败，而是等待人工决定的仓库状态；未知引用、远端竞争或额外文件则不能自动覆盖。'] }
+    ],
+    example: { context: 'Issue #21 的交付任务在开发期间收到队友更新和 changes-requested。', steps: [
+      { command: 'git branch recovered/audit HEAD@{1}\ngit stash push -u -m "wip: P01 delivery"\ngit switch -c project/p01\ngit stash pop', output: "Switched to a new branch 'project/p01'\nDropped refs/stash@{0}", explanation: '先恢复可达性，再把原 WIP 带入隔离任务分支。' },
+      { command: 'git fetch project-origin\ngit merge project-origin/main', output: 'CONFLICT (content): Merge conflict in release.md', explanation: '远端事实已获取；双方修改同一发布状态，需要组合语义。' },
+      { command: 'git commit -m "merge: reconcile delivery release"', output: '[project/p01 8ac301d] merge: reconcile delivery release', explanation: '解决后的提交以本地功能和队友提交为两个父节点。' },
+      { command: 'git commit -m "fix: address delivery review"', output: '[project/p01 c72b108] fix: address delivery review', explanation: 'review 修正作为合并后的独立提交，反馈落实过程可审查。' },
+      { command: 'git push -u project-origin project/p01\ngit tag -a v2.0.0 -m "Release 2.0.0" HEAD', output: "branch 'project/p01' set up to track 'project-origin/project/p01'.", explanation: '远端任务引用与本地最终提交一致，v2.0.0 标记同一已审查事实。' }
+    ] }
   }
 };
 

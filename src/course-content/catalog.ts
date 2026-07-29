@@ -110,6 +110,42 @@ export const courseCatalog = [
   {
     id: 'GHC01', title: 'GitHub 协作挑战', kind: 'challenge',
     summary: '独立完成 Issue、分支、PR、Review、修正、回应与合并的完整可验证协作闭环。'
+  },
+  {
+    id: 'H01', title: '定位历史变化', kind: 'operation',
+    summary: '按作者、路径和内容检索提交，并定位指定代码行的历史来源。'
+  },
+  {
+    id: 'H02', title: '摘取指定提交', kind: 'operation',
+    summary: '把修复分支上的单个提交精确应用到当前分支，不合并其他历史。'
+  },
+  {
+    id: 'H03', title: '整理本地提交', kind: 'operation',
+    summary: '发布前用交互式 rebase 和 autosquash 整理本地提交顺序与职责。'
+  },
+  {
+    id: 'HC01', title: '历史整理挑战', kind: 'challenge',
+    summary: '从候选历史中摘取正确修复，并把杂乱本地提交整理成可审查历史。'
+  },
+  {
+    id: 'A01', title: '临时保存工作', kind: 'operation',
+    summary: '用 stash 临时保存跟踪与未跟踪修改，安全切换任务后恢复原工作。'
+  },
+  {
+    id: 'A02', title: '标记版本', kind: 'operation',
+    summary: '为精确发布提交创建带说明的附注标签，并理解标签对象。'
+  },
+  {
+    id: 'A03', title: '用 reflog 找回提交', kind: 'operation',
+    summary: '从本地引用日志定位失去分支可达性的提交，并创建恢复分支。'
+  },
+  {
+    id: 'AC01', title: '高级操作挑战', kind: 'challenge',
+    summary: '组合 stash、annotated tag 与 reflog，恢复并发布并行任务。'
+  },
+  {
+    id: 'P01', title: '完整协作项目', kind: 'challenge',
+    summary: '从任务分析到恢复、同步、冲突、审查、发布和版本标记，完成最终协作闭环。'
   }
 ] as const;
 

@@ -1086,3 +1086,228 @@ export function validateGHC01(state: GHC01State): ValidationResult {
     }
   ]);
 }
+
+export interface H01State extends RepositorySnapshot {
+  expectedHead: string;
+  refsExact: boolean;
+  historyExact: boolean;
+}
+
+export function validateH01(state: H01State): ValidationResult {
+  return result([
+    { id: 'branch', passed: state.branch === 'history/h01' },
+    { id: 'head-unchanged', passed: state.head === state.expectedHead },
+    { id: 'clean-worktree', passed: state.files.length === 0 },
+    { id: 'course-refs', passed: state.refsExact },
+    { id: 'history', passed: state.historyExact }
+  ]);
+}
+
+export interface H02State extends RepositorySnapshot {
+  baselineHead: string;
+  sourceHead: string;
+  currentSourceHead: string;
+  baselineIsParent: boolean;
+  commits: Array<{
+    parent: string;
+    message: string;
+    files: string[];
+    contentMatches: boolean;
+  }>;
+  refsExact: boolean;
+}
+
+export function validateH02(state: H02State): ValidationResult {
+  const commit = state.commits[0];
+  return result([
+    { id: 'branch', passed: state.branch === 'history/h02' },
+    { id: 'one-commit', passed: state.commits.length === 1 && state.head !== state.baselineHead },
+    { id: 'parent', passed: state.baselineIsParent && commit?.parent === state.baselineHead },
+    { id: 'message', passed: commit?.message === 'fix: round checkout totals' },
+    { id: 'files', passed: JSON.stringify(commit?.files ?? []) === JSON.stringify(['checkout.ts']) },
+    { id: 'content', passed: commit?.contentMatches === true },
+    { id: 'source-unchanged', passed: state.currentSourceHead === state.sourceHead },
+    { id: 'course-refs', passed: state.refsExact },
+    { id: 'clean-worktree', passed: state.files.length === 0 }
+  ]);
+}
+
+export interface HistoryRewriteState extends RepositorySnapshot {
+  baselineHead: string;
+  linearHistory: boolean;
+  commits: Array<{
+    parent: string;
+    message: string;
+    files: string[];
+    contentMatches: boolean;
+  }>;
+  refsExact: boolean;
+}
+
+function exactHistoryCommit(
+  commit: HistoryRewriteState['commits'][number] | undefined,
+  message: string,
+  files: string[]
+): boolean {
+  return commit?.message === message
+    && JSON.stringify(commit.files) === JSON.stringify(files)
+    && commit.contentMatches;
+}
+
+export function validateH03(state: HistoryRewriteState): ValidationResult {
+  return result([
+    { id: 'branch', passed: state.branch === 'history/h03' },
+    { id: 'commit-count', passed: state.commits.length === 2 },
+    { id: 'linear-history', passed: state.linearHistory && state.commits[0]?.parent === state.baselineHead },
+    { id: 'feature', passed: exactHistoryCommit(state.commits[0], 'feat: add invoice formatter', ['invoice.ts']) },
+    { id: 'docs', passed: exactHistoryCommit(state.commits[1], 'docs: explain invoice formatter', ['invoice.md']) },
+    { id: 'course-refs', passed: state.refsExact },
+    { id: 'clean-worktree', passed: state.files.length === 0 }
+  ]);
+}
+
+export interface HistoryChallengeState extends HistoryRewriteState {
+  sourceHead: string;
+  currentSourceHead: string;
+}
+
+export function validateHC01(state: HistoryChallengeState): ValidationResult {
+  return result([
+    { id: 'branch', passed: state.branch === 'history/hc01' },
+    { id: 'commit-count', passed: state.commits.length === 3 },
+    { id: 'linear-history', passed: state.linearHistory && state.commits[0]?.parent === state.baselineHead },
+    { id: 'feature', passed: exactHistoryCommit(state.commits[0], 'feat: add payment formatter', ['payment.ts']) },
+    { id: 'docs', passed: exactHistoryCommit(state.commits[1], 'docs: explain payment formatter', ['payment.md']) },
+    { id: 'fix', passed: exactHistoryCommit(state.commits[2], 'fix: handle null payments', ['payment-null.ts']) },
+    { id: 'source-unchanged', passed: state.currentSourceHead === state.sourceHead },
+    { id: 'course-refs', passed: state.refsExact },
+    { id: 'clean-worktree', passed: state.files.length === 0 }
+  ]);
+}
+
+export interface A01State extends RepositorySnapshot {
+  baselineHead: string;
+  contentMatches: boolean;
+  stashEntries: string[];
+  visitedHotfix: boolean;
+  refsExact: boolean;
+}
+
+export function validateA01(state: A01State): ValidationResult {
+  const expected = [
+    { path: 'inventory.test.ts', index: 'untracked', worktree: 'untracked' },
+    { path: 'inventory.ts', index: 'unchanged', worktree: 'modified' }
+  ];
+  return result([
+    { id: 'branch', passed: state.branch === 'advanced/a01' },
+    { id: 'head', passed: state.head === state.baselineHead },
+    { id: 'files', passed: JSON.stringify(state.files) === JSON.stringify(expected) },
+    { id: 'content', passed: state.contentMatches },
+    { id: 'stash-empty', passed: state.stashEntries.length === 0 },
+    { id: 'branch-round-trip', passed: state.visitedHotfix },
+    { id: 'course-refs', passed: state.refsExact }
+  ]);
+}
+
+export interface A02State extends RepositorySnapshot {
+  releaseHead: string;
+  tagName: string;
+  tagObjectType: string;
+  tagTarget: string;
+  tagMessage: string;
+  taggerExact: boolean;
+  refsExact: boolean;
+  extraCourseTags: string[];
+}
+
+export function validateA02(state: A02State): ValidationResult {
+  return result([
+    { id: 'branch', passed: state.branch === 'advanced/a02' && state.head === state.releaseHead },
+    { id: 'clean-worktree', passed: state.files.length === 0 },
+    { id: 'annotated-tag', passed: state.tagName === 'v1.0.0' && state.tagObjectType === 'tag' },
+    { id: 'target', passed: state.tagTarget === state.releaseHead },
+    { id: 'message', passed: state.tagMessage === 'Release 1.0.0\n' },
+    { id: 'tagger', passed: state.taggerExact },
+    { id: 'refs', passed: state.refsExact && state.extraCourseTags.length === 0 }
+  ]);
+}
+
+export interface A03State extends RepositorySnapshot {
+  baselineHead: string;
+  lostHead: string;
+  recoveredHead: string;
+  lostCommitExact: boolean;
+  refsExact: boolean;
+}
+
+export function validateA03(state: A03State): ValidationResult {
+  return result([
+    { id: 'current-branch', passed: state.branch === 'advanced/a03' && state.head === state.baselineHead },
+    { id: 'recovered-branch', passed: state.recoveredHead === state.lostHead },
+    { id: 'lost-commit', passed: state.lostCommitExact },
+    { id: 'refs', passed: state.refsExact },
+    { id: 'clean-worktree', passed: state.files.length === 0 }
+  ]);
+}
+
+export interface AC01State extends RepositorySnapshot {
+  baselineHead: string;
+  lostHead: string;
+  recoveredHead: string;
+  wipMatches: boolean;
+  stashEntries: string[];
+  visitedHotfix: boolean;
+  tagObjectType: string;
+  tagTarget: string;
+  tagMessage: string;
+  refsExact: boolean;
+}
+
+export function validateAC01(state: AC01State): ValidationResult {
+  const expectedFiles = [
+    { path: 'release-plan.test.ts', index: 'untracked', worktree: 'untracked' },
+    { path: 'release-plan.ts', index: 'unchanged', worktree: 'modified' }
+  ];
+  return result([
+    { id: 'current', passed: state.branch === 'advanced/ac01' && state.head === state.baselineHead },
+    { id: 'wip', passed: state.wipMatches && JSON.stringify(state.files) === JSON.stringify(expectedFiles) },
+    { id: 'stash', passed: state.stashEntries.length === 0 && state.visitedHotfix },
+    { id: 'recovered', passed: state.recoveredHead === state.lostHead },
+    { id: 'tag', passed: state.tagObjectType === 'tag' && state.tagTarget === state.lostHead
+      && state.tagMessage === 'Release 1.1.0\n' },
+    { id: 'refs', passed: state.refsExact }
+  ]);
+}
+
+export interface P01State extends RepositorySnapshot {
+  baselineHead: string;
+  lostHead: string;
+  teammateHead: string;
+  featureHead: string;
+  mergeHead: string;
+  finalHead: string;
+  recoveredHead: string;
+  remoteMainHead: string;
+  remoteTaskHead: string;
+  commitsExact: boolean;
+  refsExact: boolean;
+  metadataExact: boolean;
+  stashEntries: string[];
+  tagObjectType: string;
+  tagTarget: string;
+  tagMessage: string;
+}
+
+export function validateP01(state: P01State): ValidationResult {
+  return result([
+    { id: 'current', passed: state.branch === 'project/p01' && state.head === state.finalHead },
+    { id: 'clean', passed: state.files.length === 0 && state.stashEntries.length === 0 },
+    { id: 'recovery', passed: state.recoveredHead === state.lostHead },
+    { id: 'history', passed: state.commitsExact },
+    { id: 'remote', passed: state.remoteMainHead === state.teammateHead && state.remoteTaskHead === state.finalHead },
+    { id: 'tag', passed: state.tagObjectType === 'tag' && state.tagTarget === state.finalHead
+      && state.tagMessage === 'Release 2.0.0\n' },
+    { id: 'refs', passed: state.refsExact },
+    { id: 'task-metadata', passed: state.metadataExact }
+  ]);
+}

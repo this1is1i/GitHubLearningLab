@@ -7,9 +7,10 @@ describe('course loader', () => {
     expect(courseCatalog.map((course) => course.id)).toEqual([
       'D01', 'B01', 'B02', 'B03', 'B04', 'BC01',
       'BR01', 'BR02', 'BR03', 'BR04', 'BRC01',
-      'R01', 'R02', 'R03', 'R04', 'RC01', 'REC01', 'REC02', 'REC03', 'REC04', 'REC05', 'RECC01', 'GH01', 'GH02', 'GH03', 'GH04', 'GH05', 'GHC01'
+      'R01', 'R02', 'R03', 'R04', 'RC01', 'REC01', 'REC02', 'REC03', 'REC04', 'REC05', 'RECC01', 'GH01', 'GH02', 'GH03', 'GH04', 'GH05', 'GHC01',
+      'H01', 'H02', 'H03', 'HC01', 'A01', 'A02', 'A03', 'AC01', 'P01'
     ]);
-    expect(courseCatalog.slice(-8)).toEqual([
+    expect(courseCatalog.slice(-17)).toEqual([
       expect.objectContaining({ id: 'REC05', title: '安全撤销共享提交', kind: 'operation' }),
       expect.objectContaining({ id: 'RECC01', title: '恢复排错挑战', kind: 'challenge' }),
       expect.objectContaining({ id: 'GH01', title: '仓库与 README', kind: 'operation' }),
@@ -17,7 +18,16 @@ describe('course loader', () => {
       expect.objectContaining({ id: 'GH03', title: 'Issue 驱动开发', kind: 'operation' }),
       expect.objectContaining({ id: 'GH04', title: '创建 Pull Request', kind: 'operation' }),
       expect.objectContaining({ id: 'GH05', title: 'Review、修改与合并', kind: 'operation' }),
-      expect.objectContaining({ id: 'GHC01', title: 'GitHub 协作挑战', kind: 'challenge' })
+      expect.objectContaining({ id: 'GHC01', title: 'GitHub 协作挑战', kind: 'challenge' }),
+      expect.objectContaining({ id: 'H01', title: '定位历史变化', kind: 'operation' }),
+      expect.objectContaining({ id: 'H02', title: '摘取指定提交', kind: 'operation' }),
+      expect.objectContaining({ id: 'H03', title: '整理本地提交', kind: 'operation' }),
+      expect.objectContaining({ id: 'HC01', title: '历史整理挑战', kind: 'challenge' })
+      , expect.objectContaining({ id: 'A01', title: '临时保存工作', kind: 'operation' })
+      , expect.objectContaining({ id: 'A02', title: '标记版本', kind: 'operation' })
+      , expect.objectContaining({ id: 'A03', title: '用 reflog 找回提交', kind: 'operation' })
+      , expect.objectContaining({ id: 'AC01', title: '高级操作挑战', kind: 'challenge' })
+      , expect.objectContaining({ id: 'P01', title: '完整协作项目', kind: 'challenge' })
     ]);
   });
 
